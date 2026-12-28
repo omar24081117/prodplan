@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     if (soloConteos) {
       let q = supabase
         .from('almacen_conteos')
-        .select('producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, tipo, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
+        .select('id, producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, tipo, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
         .eq('fecha', fecha)
         .order('created_at', { ascending: false })
       if (tipoFiltro) q = q.eq('tipo', tipoFiltro)
@@ -137,4 +137,15 @@ export async function POST(request: NextRequest) {
   }
 
   return NextResponse.json({ guardados })
+}
+
+export async function DELETE(request: NextRequest) {
+  const { searchParams } = new URL(request.url)
+  const id = searchParams.get('id')
+  if (!id) return NextResponse.json({ error: 'id requerido' }, { status: 400 })
+
+  const supabase = await createClient()
+  const { error } = await supabase.from('almacen_conteos').delete().eq('id', id)
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json({ ok: true })
 }

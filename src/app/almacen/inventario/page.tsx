@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Search, CheckCircle2, Loader2, X,
-  ScanLine, Package, ClipboardList, MapPin
+  ScanLine, Package, ClipboardList, MapPin, Trash2
 } from 'lucide-react'
 
 type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
@@ -13,7 +13,7 @@ type Producto = {
   bodega: string; unidad_medida: string; costo_unitario: number; stock_sistema: number
 }
 type ConteoRegistrado = {
-  producto_id: string; fecha: string; created_at: string | null; conteo_fisico: number
+  id: string; producto_id: string; fecha: string; created_at: string | null; conteo_fisico: number
   contado_por_nombre: string | null; observacion: string | null
   almacen_productos: { id: string; codigo: string; nombre: string; categoria: string; bodega: string; unidad_medida: string; stock_sistema: number } | null
 }
@@ -51,6 +51,7 @@ export default function InventarioPage() {
   const [cargandoHoy,   setCargandoHoy]   = useState(false)
   const [filtroPersona, setFiltroPersona] = useState('todas')
   const [busquedaConteos, setBusquedaConteos] = useState('')
+  const [eliminando,    setEliminando]    = useState<string | null>(null)
 
   useEffect(() => {
     try { const s = localStorage.getItem(SESSION_KEY); if (s) setUsuario(JSON.parse(s)) } catch { /* noop */ }
@@ -165,6 +166,15 @@ export default function InventarioPage() {
       <button onClick={() => router.push('/almacen')} className="text-sm font-semibold text-amber-600 underline">Ir al inicio</button>
     </div>
   )
+
+  async function eliminarConteo(id: string) {
+    setEliminando(id)
+    try {
+      await fetch(`/api/almacen/conteos?id=${id}`, { method: 'DELETE' })
+      cargarConteosHoy()
+    } catch { /* noop */ }
+    finally { setEliminando(null) }
+  }
 
   const personasHoy = ['todas', ...Array.from(new Set(conteosHoy.map(c => c.contado_por_nombre ?? 'Sin nombre').filter(Boolean)))]
   const conteosFiltrados = conteosHoy.filter(c => {
@@ -475,9 +485,22 @@ export default function InventarioPage() {
                           )}
                         </div>
                       </div>
-                      <div className="text-right flex-shrink-0">
-                        <span className="text-4xl font-black text-green-600">{c.conteo_fisico}</span>
-                        <span className="text-sm ml-1 text-gray-500">{prod?.unidad_medida ?? ''}</span>
+                      <div className="text-right flex-shrink-0 flex flex-col items-end gap-2">
+                        <div>
+                          <span className="text-4xl font-black text-green-600">{c.conteo_fisico}</span>
+                          <span className="text-sm ml-1 text-gray-500">{prod?.unidad_medida ?? ''}</span>
+                        </div>
+                        {usuario?.is_privileged && (
+                          <button
+                            onClick={() => eliminarConteo(c.id)}
+                            disabled={eliminando === c.id}
+                            className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-red-500 hover:bg-red-50 border border-red-200 transition-all disabled:opacity-40">
+                            {eliminando === c.id
+                              ? <Loader2 size={12} className="animate-spin" />
+                              : <Trash2 size={12} />}
+                            Eliminar
+                          </button>
+                        )}
                       </div>
                     </div>
                   )
