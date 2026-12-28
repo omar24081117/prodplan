@@ -254,11 +254,11 @@ export default function InformePage() {
 
         {cargado && filtrados.length > 0 && (
           <div className="bg-white rounded-2xl overflow-x-auto border border-gray-200 shadow-sm">
-            <table className="w-full text-sm min-w-[1000px]">
+            <table className="w-full text-sm min-w-[1100px]">
               <thead>
                 <tr className="border-b-2 border-gray-100 bg-gray-50">
-                  {['BOD','CAT','CÓDIGO','PRODUCTO','UM','STOCK SIST.','CONTEO FÍS.','RECONTEO','DIFERENCIA','VALOR AJUSTE ($)','CONTADO POR','ESTADO'].map(h => (
-                    <th key={h} className="px-4 py-4 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">{h}</th>
+                  {['BOD','CAT','CÓDIGO','PRODUCTO','UM','STOCK','CONTEO','RECONTEO','DIFERENCIA','VALOR AJUSTE','CONTADO POR','ESTADO'].map(h => (
+                    <th key={h} className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -275,53 +275,53 @@ export default function InformePage() {
                       className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
                       style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
                       {/* BOD */}
-                      <td className="px-4 py-3">
-                        <span className="text-base font-black px-3 py-1 rounded-lg bg-blue-100 text-blue-800">
+                      <td className="px-2 py-2">
+                        <span className="text-sm font-black px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800">
                           {p.bodega}
                         </span>
                       </td>
                       {/* CAT */}
-                      <td className="px-4 py-3">
-                        <span className="text-sm font-black px-2 py-0.5 rounded-lg"
+                      <td className="px-2 py-2">
+                        <span className="text-xs font-black px-2 py-0.5 rounded-lg"
                           style={{ background: cat.bg, color: cat.color }}>
                           {cat.label}
                         </span>
                       </td>
                       {/* CÓDIGO */}
-                      <td className="px-4 py-3 font-mono text-sm text-gray-500">{p.codigo}</td>
+                      <td className="px-2 py-2 font-mono text-xs text-gray-500">{p.codigo}</td>
                       {/* PRODUCTO */}
-                      <td className="px-4 py-3 max-w-[240px]">
-                        <span className="text-base font-bold text-gray-900 leading-tight block">{p.nombre}</span>
+                      <td className="px-2 py-2 max-w-[180px]">
+                        <span className="text-sm font-bold text-gray-900 leading-tight block">{p.nombre}</span>
                         {p.ubicacion && <span className="text-xs text-gray-400 mt-0.5 block">📍 {p.ubicacion}</span>}
                       </td>
                       {/* UM */}
-                      <td className="px-4 py-3 font-mono text-sm text-gray-500">{p.unidad_medida}</td>
+                      <td className="px-2 py-2 font-mono text-xs text-gray-500">{p.unidad_medida}</td>
                       {/* STOCK SISTEMA */}
-                      <td className="px-4 py-3">
-                        <span className="text-base font-bold font-mono text-gray-700">{p.stock_sistema}</span>
+                      <td className="px-2 py-2">
+                        <span className="text-sm font-bold font-mono text-gray-700">{p.stock_sistema}</span>
                       </td>
                       {/* CONTEO FÍSICO */}
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-2">
                         {noCount
-                          ? <span className="text-sm px-3 py-1 rounded-lg font-bold bg-amber-100 text-amber-700">Pendiente</span>
-                          : <span className="text-base font-bold font-mono text-gray-900">{p.conteo_fisico}</span>
+                          ? <span className="text-xs px-2 py-0.5 rounded-lg font-bold bg-amber-100 text-amber-700">Pend.</span>
+                          : <span className="text-sm font-bold font-mono text-gray-900">{p.conteo_fisico}</span>
                         }
                       </td>
                       {/* RECONTEO */}
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-2">
                         {p.reconteo_fisico !== null
-                          ? <span className="text-base font-bold font-mono text-orange-700 bg-orange-50 px-2 py-0.5 rounded-lg border border-orange-200">↺ {p.reconteo_fisico}</span>
+                          ? <span className="text-sm font-bold font-mono text-orange-700 bg-orange-50 px-2 py-0.5 rounded-lg border border-orange-200">↺{p.reconteo_fisico}</span>
                           : <span className="text-gray-300">—</span>
                         }
                       </td>
                       {/* DIFERENCIA */}
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-2">
                         {noCount ? <span className="text-gray-300">—</span> : (
-                          <div className="flex items-center gap-1.5">
-                            {positivo && <TrendingUp size={14} className="text-green-600" />}
-                            {negativo && <TrendingDown size={14} className="text-red-600" />}
-                            {igual    && <Minus size={14} className="text-gray-400" />}
-                            <span className="text-base font-black font-mono"
+                          <div className="flex items-center gap-1">
+                            {positivo && <TrendingUp size={12} className="text-green-600" />}
+                            {negativo && <TrendingDown size={12} className="text-red-600" />}
+                            {igual    && <Minus size={12} className="text-gray-400" />}
+                            <span className="text-sm font-black font-mono"
                               style={{ color: positivo ? '#16a34a' : negativo ? '#dc2626' : '#6b7280' }}>
                               {(p.diferencia ?? 0) > 0 ? '+' : ''}{p.diferencia}
                             </span>
@@ -329,9 +329,9 @@ export default function InformePage() {
                         )}
                       </td>
                       {/* VALOR AJUSTE */}
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-2">
                         {p.valor_diferencia !== null && p.valor_diferencia !== 0
-                          ? <span className="text-sm font-black font-mono"
+                          ? <span className="text-xs font-black font-mono"
                               style={{ color: (p.valor_diferencia ?? 0) < 0 ? '#dc2626' : '#16a34a' }}>
                               {fmtCOP(p.valor_diferencia ?? 0)}
                             </span>
@@ -339,23 +339,23 @@ export default function InformePage() {
                         }
                       </td>
                       {/* CONTADO POR */}
-                      <td className="px-4 py-3 text-sm text-gray-600">
+                      <td className="px-2 py-2 text-xs text-gray-600 max-w-[120px]">
                         {p.contado_por ? (
                           <div>
-                            <span className="font-semibold">{p.contado_por}</span>
-                            {p.fecha_conteo && <span className="block text-xs text-gray-400">{p.fecha_conteo}</span>}
+                            <span className="font-semibold leading-tight block">{p.contado_por}</span>
+                            {p.fecha_conteo && <span className="text-gray-400">{p.fecha_conteo}</span>}
                           </div>
                         ) : <span className="text-gray-300">—</span>}
                       </td>
                       {/* ESTADO */}
-                      <td className="px-4 py-3">
+                      <td className="px-2 py-2 whitespace-nowrap">
                         {noCount
-                          ? <span className="px-3 py-1 rounded-lg text-sm font-black bg-amber-100 text-amber-700">NO CONTADO</span>
+                          ? <span className="px-2 py-0.5 rounded-lg text-xs font-black bg-amber-100 text-amber-700">NO CONT.</span>
                           : igual
-                          ? <span className="px-3 py-1 rounded-lg text-sm font-black bg-gray-100 text-gray-600">OK</span>
+                          ? <span className="px-2 py-0.5 rounded-lg text-xs font-black bg-gray-100 text-gray-600">OK</span>
                           : positivo
-                          ? <span className="px-3 py-1 rounded-lg text-sm font-black bg-green-100 text-green-700">SOBRANTE</span>
-                          : <span className="px-3 py-1 rounded-lg text-sm font-black bg-red-100 text-red-700">FALTANTE</span>
+                          ? <span className="px-2 py-0.5 rounded-lg text-xs font-black bg-green-100 text-green-700">SOBRANTE</span>
+                          : <span className="px-2 py-0.5 rounded-lg text-xs font-black bg-red-100 text-red-700">FALTANTE</span>
                         }
                       </td>
                     </tr>
