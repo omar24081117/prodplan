@@ -44,9 +44,9 @@ export async function GET(request: NextRequest) {
       // Devuelve solo los ítems que ya tienen conteo ese día
       const { data: conteos, error } = await supabase
         .from('almacen_conteos')
-        .select('producto_id, fecha, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
+        .select('producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
         .eq('fecha', fecha)
-        .order('fecha', { ascending: false })
+        .order('created_at', { ascending: false })
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
       return NextResponse.json({ fecha, conteos: conteos ?? [] })
     }

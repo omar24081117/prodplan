@@ -13,7 +13,7 @@ type Producto = {
   bodega: string; unidad_medida: string; costo_unitario: number; stock_sistema: number
 }
 type ConteoRegistrado = {
-  producto_id: string; fecha: string; conteo_fisico: number
+  producto_id: string; fecha: string; created_at: string | null; conteo_fisico: number
   contado_por_nombre: string | null; observacion: string | null
   almacen_productos: { id: string; codigo: string; nombre: string; categoria: string; bodega: string; unidad_medida: string; stock_sistema: number } | null
 }
@@ -338,14 +338,23 @@ export default function InventarioPage() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-lg font-black text-gray-900 truncate">{p?.nombre ?? c.producto_id}</p>
-                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                          {p?.bodega && <span className="text-base font-black text-blue-700">BOD {p.bodega}</span>}
+                        <div className="flex items-center gap-3 mt-1 flex-wrap">
+                          {p?.bodega && <span className="text-sm font-black text-blue-700">BOD {p.bodega}</span>}
                           {c.observacion && (
                             <span className="text-sm text-gray-600 font-semibold">
                               <MapPin size={12} className="inline mr-1" />{c.observacion}
                             </span>
                           )}
-                          {c.contado_por_nombre && <span className="text-sm text-gray-400">{c.contado_por_nombre}</span>}
+                        </div>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          {c.contado_por_nombre && (
+                            <span className="text-sm font-bold text-gray-700">👤 {c.contado_por_nombre}</span>
+                          )}
+                          {c.created_at && (
+                            <span className="text-sm text-gray-500">
+                              🕐 {new Date(c.created_at).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
