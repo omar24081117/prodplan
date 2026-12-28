@@ -23,7 +23,7 @@ export default function CargaPage() {
   const [drag,      setDrag]      = useState(false)
 
   // Reiniciar
-  const [stats,          setStats]          = useState<{ total_conteos: number; ultima_fecha: string | null; primera_fecha: string | null } | null>(null)
+  const [stats,          setStats]          = useState<{ total_conteos: number; total_productos: number; ultima_fecha: string | null; primera_fecha: string | null } | null>(null)
   const [loadingStats,   setLoadingStats]   = useState(false)
   const [modalReinicio,  setModalReinicio]  = useState(false)
   const [reiniciando,    setReiniciando]    = useState(false)
@@ -135,15 +135,19 @@ export default function CargaPage() {
                   </div>
                 ) : stats && (
                   <div className="rounded-xl p-4 mb-5 bg-red-50 border border-red-200">
-                    <p className="text-sm font-bold text-red-800 mb-3">Se eliminarán permanentemente:</p>
-                    <div className="flex gap-6">
+                    <p className="text-sm font-bold text-red-800 mb-3">Se eliminará permanentemente:</p>
+                    <div className="flex gap-6 flex-wrap">
+                      <div>
+                        <p className="text-3xl font-black text-red-600">{stats.total_productos.toLocaleString('es-CO')}</p>
+                        <p className="text-xs text-red-700 font-semibold">productos del sistema</p>
+                      </div>
                       <div>
                         <p className="text-3xl font-black text-red-600">{stats.total_conteos.toLocaleString('es-CO')}</p>
                         <p className="text-xs text-red-700 font-semibold">conteos registrados</p>
                       </div>
                       {stats.primera_fecha && stats.ultima_fecha && (
                         <div className="flex-1">
-                          <p className="text-sm font-bold text-red-800">Período:</p>
+                          <p className="text-sm font-bold text-red-800">Período de conteos:</p>
                           <p className="text-sm text-red-700">{stats.primera_fecha} → {stats.ultima_fecha}</p>
                         </div>
                       )}
@@ -153,10 +157,10 @@ export default function CargaPage() {
 
                 <div className="rounded-xl p-4 mb-5 bg-amber-50 border border-amber-200">
                   <p className="text-sm font-bold text-amber-800 flex items-center gap-2">
-                    <Shield size={14} /> Los datos históricos siguen disponibles en el Informe por rango de fechas
+                    <Shield size={14} /> Los conteos históricos siguen disponibles en el Informe por rango de fechas
                   </p>
                   <p className="text-xs text-amber-700 mt-1">
-                    Solo se eliminan los conteos. Los productos del sistema quedan intactos.
+                    Los registros en la base de datos no se pierden. Después del cierre, carga el nuevo Excel para comenzar el inventario.
                   </p>
                 </div>
 
@@ -168,7 +172,7 @@ export default function CargaPage() {
                   <button onClick={confirmarReinicio} disabled={reiniciando}
                     className="flex-1 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all bg-red-600 hover:bg-red-700 text-white disabled:opacity-50">
                     {reiniciando ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
-                    {reiniciando ? 'Eliminando...' : 'Sí, reiniciar todo'}
+                    {reiniciando ? 'Cerrando inventario...' : 'Sí, cerrar y limpiar todo'}
                   </button>
                 </div>
               </>

@@ -5,39 +5,45 @@ import { createAdminClient } from '@/lib/supabase/admin'
 export async function GET() {
   const supabase = createAdminClient()
 
-  const { count: totalConteos } = await supabase
-    .from('almacen_conteos')
-    .select('*', { count: 'exact', head: true })
-
-  const { data: fechas } = await supabase
-    .from('almacen_conteos')
-    .select('fecha')
-    .order('fecha', { ascending: false })
-    .limit(1)
-
-  const { data: primera } = await supabase
-    .from('almacen_conteos')
-    .select('fecha')
-    .order('fecha', { ascending: true })
-    .limit(1)
+  const [
+    { count: totalConteos },
+    { count: totalProductos },
+    { data: fechas },
+    { data: primera },
+  ] = await Promise.all([
+    supabase.from('almacen_conteos').select('*', { count: 'exact', head: true }),
+    supabase.from('almacen_productos').select('*', { count: 'exact', head: true }),
+    supabase.from('almacen_conteos').select('fecha').order('fecha', { ascending: false }).limit(1),
+    supabase.from('almacen_conteos').select('fecha').order('fecha', { ascending: true }).limit(1),
+  ])
 
   return NextResponse.json({
-    total_conteos:  totalConteos ?? 0,
-    ultima_fecha:   fechas?.[0]?.fecha ?? null,
-    primera_fecha:  primera?.[0]?.fecha ?? null,
+    total_conteos:   totalConteos   ?? 0,
+    total_productos: totalProductos ?? 0,
+    ultima_fecha:    fechas?.[0]?.fecha ?? null,
+    primera_fecha:   primera?.[0]?.fecha ?? null,
   })
 }
 
-// DELETE — elimina todos los conteos (reinicio completo)
+// DELETE — elimina conteos Y productos (cierre total, inicio desde cero)
 export async function DELETE(request: NextRequest) {
   const supabase = createAdminClient()
 
-  const { error } = await supabase
+  // 1. Borrar conteos primero (tienen FK a productos)
+  const { error: errConteos } = await supabase
     .from('almacen_conteos')
     .delete()
-    .neq('id', '00000000-0000-0000-0000-000000000000') // condición siempre true para borrar todo
+    .neq('id', '00000000-0000-0000-0000-000000000000')
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (errConteos) return NextResponse.json({ error: errConteos.message }, { status: 500 })
 
-  return NextResponse.json({ ok: true, mensaje: 'Conteos eliminados correctamente. Puedes cargar un nuevo inventario.' })
+  // 2. Borrar productos
+  const { error: errProductos } = await supabase
+    .from('almacen_productos')
+    .delete()
+    .neq('id', '00000000-0000-0000-0000-000000000000')
+
+  if (errProductos) return NextResponse.json({ error: errProductos.message }, { status: 500 })
+
+  return NextResponse.json({ ok: true, mensaje: 'Inventario cerrado. Carga el nuevo archivo Excel para comenzar.' })
 }
