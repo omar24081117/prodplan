@@ -40,6 +40,7 @@ export default function InventarioPage() {
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null)
   const [cantidad,     setCantidad]     = useState('')
   const [ubicacion,    setUbicacion]    = useState('')
+  const [bodega,       setBodega]       = useState('')
   const [guardando,    setGuardando]    = useState(false)
   const [exito,        setExito]        = useState(false)
 
@@ -78,22 +79,26 @@ export default function InventarioPage() {
   }, [busqueda])
 
   function seleccionar(p: Producto) {
-    setSeleccionado(p); setCantidad(''); setUbicacion(''); setExito(false)
+    setSeleccionado(p); setCantidad(''); setUbicacion(''); setBodega(p.bodega); setExito(false)
     setBusqueda(''); setResultados([])
   }
 
-  function cancelar() { setSeleccionado(null); setCantidad(''); setUbicacion('') }
+  function cancelar() { setSeleccionado(null); setCantidad(''); setUbicacion(''); setBodega('') }
 
   async function guardarConteo() {
-    if (!seleccionado || cantidad === '') return
+    if (!seleccionado || cantidad === '' || !bodega) return
     setGuardando(true)
     try {
+      const partes = []
+      if (bodega !== seleccionado.bodega) partes.push(`BOD:${bodega}`)
+      if (ubicacion.trim()) partes.push(ubicacion.trim())
+      const observacion = partes.join(' | ') || null
       const res = await fetch('/api/almacen/conteos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fecha: hoy,
-          conteos: [{ producto_id: seleccionado.id, conteo_fisico: Number(cantidad), observacion: ubicacion.trim() || null }],
+          conteos: [{ producto_id: seleccionado.id, conteo_fisico: Number(cantidad), observacion }],
           usuario_cedula: usuario?.cedula,
           usuario_nombre: usuario?.nombre,
         }),
@@ -196,10 +201,17 @@ export default function InventarioPage() {
 
               <div className="grid grid-cols-2 gap-3 mb-6">
                 <div>
-                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">Bodega</label>
-                  <div className="rounded-xl px-4 py-3 text-2xl font-black font-mono bg-blue-50 text-blue-800 border-2 border-blue-200 text-center">
-                    {seleccionado.bodega}
-                  </div>
+                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">Bodega <span className="text-red-500">*</span></label>
+                  <select
+                    value={bodega}
+                    onChange={e => setBodega(e.target.value)}
+                    className="w-full rounded-xl px-4 py-3 text-xl font-black font-mono focus:outline-none transition-all border-2 text-blue-800 bg-blue-50 cursor-pointer"
+                    style={{ borderColor: bodega ? '#1d4ed8' : '#e5e7eb' }}>
+                    <option value="">-- Seleccionar --</option>
+                    {['001','002','003','006','008'].map(b => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">
@@ -223,7 +235,7 @@ export default function InventarioPage() {
                   Cancelar
                 </button>
                 <button onClick={guardarConteo}
-                  disabled={guardando || cantidad === ''}
+                  disabled={guardando || cantidad === '' || !bodega}
                   className="flex-1 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-40 text-white"
                   style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb)' }}>
                   {guardando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
@@ -339,12 +351,19 @@ export default function InventarioPage() {
                       <div className="flex-1 min-w-0">
                         <p className="text-lg font-black text-gray-900 truncate">{p?.nombre ?? c.producto_id}</p>
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
-                          {p?.bodega && <span className="text-sm font-black text-blue-700">BOD {p.bodega}</span>}
-                          {c.observacion && (
-                            <span className="text-sm text-gray-600 font-semibold">
-                              <MapPin size={12} className="inline mr-1" />{c.observacion}
-                            </span>
-                          )}
+                          {(() => {
+                            const bodMatch = c.observacion?.match(/^BOD:(\w+)/)
+                            const bodEfectiva = bodMatch ? bodMatch[1] : p?.bodega
+                            const obsLimpia  = c.observacion?.replace(/^BOD:\w+\s*\|\s*/, '').replace(/^BOD:\w+$/, '') || null
+                            return <>
+                              {bodEfectiva && <span className="text-sm font-black text-blue-700">BOD {bodEfectiva}</span>}
+                              {obsLimpia && (
+                                <span className="text-sm text-gray-600 font-semibold">
+                                  <MapPin size={12} className="inline mr-1" />{obsLimpia}
+                                </span>
+                              )}
+                            </>
+                          })()}
                         </div>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                           {c.contado_por_nombre && (
