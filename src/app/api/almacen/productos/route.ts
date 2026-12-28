@@ -3,10 +3,12 @@ import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
-  const categoria  = searchParams.get('categoria')
+  const categoria   = searchParams.get('categoria')
   const soloActivos = searchParams.get('activos') !== 'false'
-  const busqueda   = searchParams.get('q')
-  const limit      = parseInt(searchParams.get('limit') ?? '0') || 0
+  const busqueda    = searchParams.get('q')
+  const limit       = parseInt(searchParams.get('limit') ?? '0') || 0
+  const codigoExacto = searchParams.get('codigo')
+  const bodegaExacta = searchParams.get('bodega')
 
   const supabase = await createClient()
   let q = supabase
@@ -15,10 +17,12 @@ export async function GET(request: NextRequest) {
     .order('categoria')
     .order('nombre')
 
-  if (soloActivos) q = q.eq('activo', true)
-  if (categoria)   q = q.eq('categoria', categoria)
-  if (busqueda)    q = q.or(`nombre.ilike.%${busqueda}%,codigo.ilike.%${busqueda}%`)
-  if (limit > 0)   q = q.limit(limit)
+  if (soloActivos)   q = q.eq('activo', true)
+  if (categoria)     q = q.eq('categoria', categoria)
+  if (busqueda)      q = q.or(`nombre.ilike.%${busqueda}%,codigo.ilike.%${busqueda}%`)
+  if (codigoExacto)  q = q.eq('codigo', codigoExacto)
+  if (bodegaExacta)  q = q.eq('bodega', bodegaExacta)
+  if (limit > 0)     q = q.limit(limit)
 
   const { data, error } = await q
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })

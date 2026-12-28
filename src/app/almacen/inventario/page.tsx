@@ -37,12 +37,15 @@ export default function InventarioPage() {
   const [buscando,   setBuscando]   = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [seleccionado, setSeleccionado] = useState<Producto | null>(null)
-  const [cantidad,     setCantidad]     = useState('')
-  const [ubicacion,    setUbicacion]    = useState('')
-  const [bodega,       setBodega]       = useState('')
-  const [guardando,    setGuardando]    = useState(false)
-  const [exito,        setExito]        = useState(false)
+  const [seleccionado,    setSeleccionado]    = useState<Producto | null>(null)
+  const [productoEfectivo, setProductoEfectivo] = useState<Producto | null>(null)
+  const [cantidad,        setCantidad]        = useState('')
+  const [ubicacion,       setUbicacion]       = useState('')
+  const [bodega,          setBodega]          = useState('')
+  const [buscandoBodega,  setBuscandoBodega]  = useState(false)
+  const [errorBodega,     setErrorBodega]     = useState('')
+  const [guardando,       setGuardando]       = useState(false)
+  const [exito,           setExito]           = useState(false)
 
   const [conteosHoy,  setConteosHoy]  = useState<ConteoRegistrado[]>([])
   const [cargandoHoy, setCargandoHoy] = useState(false)
@@ -79,33 +82,62 @@ export default function InventarioPage() {
   }, [busqueda])
 
   function seleccionar(p: Producto) {
-    setSeleccionado(p); setCantidad(''); setUbicacion(''); setBodega(p.bodega); setExito(false)
+    setSeleccionado(p); setProductoEfectivo(p)
+    setCantidad(''); setUbicacion(''); setBodega(p.bodega)
+    setErrorBodega(''); setExito(false)
     setBusqueda(''); setResultados([])
   }
 
-  function cancelar() { setSeleccionado(null); setCantidad(''); setUbicacion(''); setBodega('') }
+  function cancelar() {
+    setSeleccionado(null); setProductoEfectivo(null)
+    setCantidad(''); setUbicacion(''); setBodega(''); setErrorBodega('')
+  }
+
+  async function cambiarBodega(nuevaBodega: string) {
+    setBodega(nuevaBodega)
+    setErrorBodega('')
+    if (!seleccionado || nuevaBodega === seleccionado.bodega) {
+      setProductoEfectivo(seleccionado)
+      return
+    }
+    // Buscar el producto con el mismo código en la nueva bodega
+    setBuscandoBodega(true)
+    try {
+      const res  = await fetch(`/api/almacen/productos?codigo=${encodeURIComponent(seleccionado.codigo)}&bodega=${nuevaBodega}&activos=false`)
+      const data = await res.json()
+      if (Array.isArray(data) && data.length > 0) {
+        setProductoEfectivo(data[0])
+        setErrorBodega('')
+      } else {
+        setProductoEfectivo(null)
+        setErrorBodega(`Este producto no existe en la bodega ${nuevaBodega}`)
+      }
+    } catch {
+      setProductoEfectivo(seleccionado)
+    } finally {
+      setBuscandoBodega(false)
+    }
+  }
 
   async function guardarConteo() {
-    if (!seleccionado || cantidad === '' || !bodega) return
+    if (!productoEfectivo || cantidad === '' || !bodega) return
     setGuardando(true)
     try {
-      const partes = []
-      if (bodega !== seleccionado.bodega) partes.push(`BOD:${bodega}`)
-      if (ubicacion.trim()) partes.push(ubicacion.trim())
-      const observacion = partes.join(' | ') || null
+      const observacion = ubicacion.trim() || null
       const res = await fetch('/api/almacen/conteos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fecha: hoy,
-          conteos: [{ producto_id: seleccionado.id, conteo_fisico: Number(cantidad), observacion }],
+          conteos: [{ producto_id: productoEfectivo.id, conteo_fisico: Number(cantidad), observacion }],
           usuario_cedula: usuario?.cedula,
           usuario_nombre: usuario?.nombre,
           tipo_conteo: 'inventario',
         }),
       })
       if (res.ok) {
-        setExito(true); setSeleccionado(null); setCantidad(''); setUbicacion('')
+        setExito(true); setSeleccionado(null); setProductoEfectivo(null)
+        setCantidad(''); setUbicacion(''); setErrorBodega('')
         cargarConteosHoy()
         setTimeout(() => setExito(false), 3000)
       }
@@ -200,14 +232,21 @@ export default function InventarioPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 mb-6">
+              <div className="grid grid-cols-2 gap-3 mb-2">
                 <div>
-                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">Bodega <span className="text-red-500">*</span></label>
+                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">
+                    Bodega <span className="text-red-500">*</span>
+                    {buscandoBodega && <Loader2 size={12} className="inline ml-1 animate-spin text-blue-500" />}
+                  </label>
                   <select
                     value={bodega}
-                    onChange={e => setBodega(e.target.value)}
-                    className="w-full rounded-xl px-4 py-3 text-xl font-black font-mono focus:outline-none transition-all border-2 text-blue-800 bg-blue-50 cursor-pointer"
-                    style={{ borderColor: bodega ? '#1d4ed8' : '#e5e7eb' }}>
+                    onChange={e => cambiarBodega(e.target.value)}
+                    className="w-full rounded-xl px-4 py-3 text-xl font-black font-mono focus:outline-none transition-all border-2 cursor-pointer"
+                    style={{
+                      borderColor: errorBodega ? '#dc2626' : bodega ? '#1d4ed8' : '#e5e7eb',
+                      color: errorBodega ? '#dc2626' : '#1e40af',
+                      background: errorBodega ? '#fef2f2' : '#eff6ff',
+                    }}>
                     <option value="">-- Seleccionar --</option>
                     {['001','002','003','006','008'].map(b => (
                       <option key={b} value={b}>{b}</option>
@@ -230,13 +269,25 @@ export default function InventarioPage() {
                 </div>
               </div>
 
+              {errorBodega && (
+                <div className="mb-4 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-sm font-bold text-red-700">
+                  ⚠ {errorBodega}
+                </div>
+              )}
+
+              {productoEfectivo && productoEfectivo.id !== seleccionado?.id && !errorBodega && (
+                <div className="mb-4 px-3 py-2 rounded-xl bg-green-50 border border-green-200 text-sm font-semibold text-green-700">
+                  ✓ Se guardará en Bodega {productoEfectivo.bodega} · {productoEfectivo.nombre}
+                </div>
+              )}
+
               <div className="flex gap-3">
                 <button onClick={cancelar}
                   className="flex-1 py-3.5 rounded-xl text-sm font-bold border-2 border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                   Cancelar
                 </button>
                 <button onClick={guardarConteo}
-                  disabled={guardando || cantidad === '' || !bodega}
+                  disabled={guardando || cantidad === '' || !bodega || !!errorBodega || buscandoBodega}
                   className="flex-1 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-40 text-white"
                   style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb)' }}>
                   {guardando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
