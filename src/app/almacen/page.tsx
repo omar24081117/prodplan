@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Warehouse, Loader2, LogOut, Upload, ClipboardList,
-  BarChart3, Package, TrendingUp, ArrowRight, Shield
+  BarChart3, Package, TrendingUp, ArrowRight, Shield, RefreshCw
 } from 'lucide-react'
 
 type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
@@ -119,6 +119,17 @@ export default function AlmacenPage() {
       bg:    '#eff6ff',
       border:'#bfdbfe',
       tag:   'CONTAR',
+      privileged: false,
+    },
+    {
+      title: 'Reconteo',
+      desc:  'Verificar ítems con diferencia · Columna separada en informe',
+      icon:  <RefreshCw size={32} strokeWidth={1.5} />,
+      href:  '/almacen/reconteo',
+      accent:'#c2410c',
+      bg:    '#fff7ed',
+      border:'#fed7aa',
+      tag:   'VERIFICAR',
       privileged: false,
     },
     {

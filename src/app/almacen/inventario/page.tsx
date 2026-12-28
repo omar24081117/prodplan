@@ -101,6 +101,7 @@ export default function InventarioPage() {
           conteos: [{ producto_id: seleccionado.id, conteo_fisico: Number(cantidad), observacion }],
           usuario_cedula: usuario?.cedula,
           usuario_nombre: usuario?.nombre,
+          tipo_conteo: 'inventario',
         }),
       })
       if (res.ok) {

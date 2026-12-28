@@ -39,14 +39,16 @@ export async function GET(request: NextRequest) {
 
   if (fecha) {
     const soloConteos = searchParams.get('solo_conteos') === 'true'
+    const tipoFiltro  = searchParams.get('tipo') // 'inventario' | 'reconteo' | null (todos)
 
     if (soloConteos) {
-      // Devuelve solo los ítems que ya tienen conteo ese día
-      const { data: conteos, error } = await supabase
+      let q = supabase
         .from('almacen_conteos')
-        .select('producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
+        .select('producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, tipo, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
         .eq('fecha', fecha)
         .order('created_at', { ascending: false })
+      if (tipoFiltro) q = q.eq('tipo', tipoFiltro)
+      const { data: conteos, error } = await q
       if (error) return NextResponse.json({ error: error.message }, { status: 500 })
       return NextResponse.json({ fecha, conteos: conteos ?? [] })
     }
@@ -94,7 +96,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const { fecha, conteos, usuario_cedula, usuario_nombre } = await request.json()
+  const { fecha, conteos, usuario_cedula, usuario_nombre, tipo_conteo } = await request.json()
   if (!fecha || !Array.isArray(conteos)) {
     return NextResponse.json({ error: 'fecha y conteos requeridos' }, { status: 400 })
   }
@@ -110,6 +112,7 @@ export async function POST(request: NextRequest) {
   const stockMap: Record<string, number> = {}
   for (const p of productos ?? []) stockMap[p.id] = p.stock_sistema
 
+  const tipo = tipo_conteo ?? 'inventario'
   const rows = conteos.map((c: { producto_id: string; conteo_fisico: number; observacion?: string }) => ({
     fecha,
     producto_id: c.producto_id,
@@ -118,6 +121,7 @@ export async function POST(request: NextRequest) {
     contado_por_cedula: usuario_cedula ?? null,
     contado_por_nombre: usuario_nombre ?? null,
     observacion: c.observacion ?? null,
+    tipo,
   }))
 
   // Guardar en lotes
@@ -126,7 +130,7 @@ export async function POST(request: NextRequest) {
   for (let i = 0; i < rows.length; i += BATCH) {
     const { data, error } = await supabase
       .from('almacen_conteos')
-      .upsert(rows.slice(i, i + BATCH), { onConflict: 'fecha,producto_id,contado_por_cedula' })
+      .upsert(rows.slice(i, i + BATCH), { onConflict: 'fecha,producto_id,contado_por_cedula,tipo' })
       .select('id')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     guardados += data?.length ?? 0

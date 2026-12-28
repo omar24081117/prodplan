@@ -1,0 +1,401 @@
+'use client'
+
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
+import {
+  ArrowLeft, Search, CheckCircle2, Loader2, X,
+  RefreshCw, Package, ClipboardList, MapPin
+} from 'lucide-react'
+
+type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
+type Producto = {
+  id: string; codigo: string; nombre: string; categoria: string
+  bodega: string; unidad_medida: string; costo_unitario: number; stock_sistema: number
+}
+type ConteoRegistrado = {
+  producto_id: string; fecha: string; created_at: string | null; conteo_fisico: number
+  contado_por_nombre: string | null; observacion: string | null; tipo: string | null
+  almacen_productos: { id: string; codigo: string; nombre: string; categoria: string; bodega: string; unidad_medida: string; stock_sistema: number } | null
+}
+
+const SESSION_KEY = 'almacen_usuario'
+const CAT_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  materia_prima:      { bg: '#dcfce7', color: '#15803d', label: 'MP' },
+  material_empaque:   { bg: '#dbeafe', color: '#1d4ed8', label: 'ME' },
+  producto_terminado: { bg: '#fef9c3', color: '#a16207', label: 'MF' },
+}
+
+export default function ReconteoPage() {
+  const router = useRouter()
+  const hoy    = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+
+  const [usuario,    setUsuario]    = useState<Usuario | null>(null)
+  const [checking,   setChecking]   = useState(true)
+
+  const [busqueda,   setBusqueda]   = useState('')
+  const [resultados, setResultados] = useState<Producto[]>([])
+  const [buscando,   setBuscando]   = useState(false)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const [seleccionado, setSeleccionado] = useState<Producto | null>(null)
+  const [cantidad,     setCantidad]     = useState('')
+  const [ubicacion,    setUbicacion]    = useState('')
+  const [bodega,       setBodega]       = useState('')
+  const [guardando,    setGuardando]    = useState(false)
+  const [exito,        setExito]        = useState(false)
+
+  const [conteosHoy,  setConteosHoy]  = useState<ConteoRegistrado[]>([])
+  const [cargandoHoy, setCargandoHoy] = useState(false)
+
+  useEffect(() => {
+    try { const s = localStorage.getItem(SESSION_KEY); if (s) setUsuario(JSON.parse(s)) } catch { /* noop */ }
+    setChecking(false)
+  }, [])
+
+  const cargarConteosHoy = useCallback(async () => {
+    setCargandoHoy(true)
+    try {
+      const res  = await fetch(`/api/almacen/conteos?fecha=${hoy}&solo_conteos=true&tipo=reconteo`)
+      const data = await res.json()
+      setConteosHoy(data.conteos ?? [])
+    } catch { /* noop */ }
+    finally { setCargandoHoy(false) }
+  }, [hoy])
+
+  useEffect(() => { if (!checking) cargarConteosHoy() }, [checking, cargarConteosHoy])
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    if (!busqueda.trim()) { setResultados([]); return }
+    debounceRef.current = setTimeout(async () => {
+      setBuscando(true)
+      try {
+        const res  = await fetch(`/api/almacen/productos?q=${encodeURIComponent(busqueda.trim())}&limit=15`)
+        const data = await res.json()
+        setResultados(Array.isArray(data) ? data : [])
+      } catch { setResultados([]) }
+      finally { setBuscando(false) }
+    }, 300)
+  }, [busqueda])
+
+  function seleccionar(p: Producto) {
+    setSeleccionado(p); setCantidad(''); setUbicacion(''); setBodega(p.bodega); setExito(false)
+    setBusqueda(''); setResultados([])
+  }
+
+  function cancelar() { setSeleccionado(null); setCantidad(''); setUbicacion(''); setBodega('') }
+
+  async function guardarConteo() {
+    if (!seleccionado || cantidad === '' || !bodega) return
+    setGuardando(true)
+    try {
+      const partes = []
+      if (bodega !== seleccionado.bodega) partes.push(`BOD:${bodega}`)
+      if (ubicacion.trim()) partes.push(ubicacion.trim())
+      const observacion = partes.join(' | ') || null
+      const res = await fetch('/api/almacen/conteos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fecha: hoy,
+          conteos: [{ producto_id: seleccionado.id, conteo_fisico: Number(cantidad), observacion }],
+          usuario_cedula: usuario?.cedula,
+          usuario_nombre: usuario?.nombre,
+          tipo_conteo: 'reconteo',
+        }),
+      })
+      if (res.ok) {
+        setExito(true); setSeleccionado(null); setCantidad(''); setUbicacion(''); setBodega('')
+        cargarConteosHoy()
+        setTimeout(() => setExito(false), 3000)
+      }
+    } catch { /* noop */ }
+    finally { setGuardando(false) }
+  }
+
+  if (checking) return (
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <Loader2 size={32} className="animate-spin text-orange-500" />
+    </div>
+  )
+  if (!usuario) return (
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <button onClick={() => router.push('/almacen')} className="text-sm font-semibold text-orange-600 underline">Ir al inicio</button>
+    </div>
+  )
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+
+      {/* Header — naranja para diferenciar del inventario */}
+      <header className="sticky top-0 z-30 bg-white border-b-2 border-orange-200 px-5 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button onClick={() => router.push('/almacen')}
+            className="p-2 rounded-lg hover:bg-gray-100 transition-all text-gray-500">
+            <ArrowLeft size={20} />
+          </button>
+          <div className="w-px h-6 bg-gray-200" />
+          <div className="p-2 rounded-xl bg-orange-50">
+            <RefreshCw size={20} className="text-orange-600" />
+          </div>
+          <div>
+            <p className="font-black text-gray-900 text-base">Reconteo de Inventario</p>
+            <p className="text-xs text-orange-600 font-semibold">Verificación de ítems con diferencia · {usuario.nombre} · {hoy}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {exito && (
+            <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-green-100 text-green-700 border border-green-200">
+              <CheckCircle2 size={14} /> Guardado
+            </div>
+          )}
+          <div className="text-sm px-4 py-2 rounded-xl font-bold bg-orange-50 text-orange-700 border border-orange-200">
+            {conteosHoy.length} recontados hoy
+          </div>
+        </div>
+      </header>
+
+      {/* Banner informativo */}
+      <div className="bg-orange-50 border-b border-orange-200 px-5 py-3">
+        <p className="text-sm text-orange-700 font-semibold text-center">
+          ⚠️ Los reconteos aparecen como columna separada en el informe y no modifican el conteo inicial
+        </p>
+      </div>
+
+      <div className="max-w-2xl mx-auto px-4 py-6">
+
+        {/* Modal de reconteo */}
+        {seleccionado && (
+          <div className="fixed inset-0 z-40 flex items-center justify-center px-4"
+            style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
+            <div className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl border-2 border-orange-200">
+
+              {/* Badge reconteo */}
+              <div className="flex items-center gap-2 mb-4 px-3 py-2 rounded-xl bg-orange-50 border border-orange-200">
+                <RefreshCw size={14} className="text-orange-600" />
+                <span className="text-sm font-black text-orange-700">RECONTEO — no afecta el conteo inicial</span>
+              </div>
+
+              <div className="flex items-start gap-4 mb-6 pb-5 border-b border-gray-100">
+                <div className="p-3 rounded-2xl flex-shrink-0"
+                  style={{ background: CAT_STYLE[seleccionado.categoria]?.bg ?? '#f3f4f6' }}>
+                  <Package size={28} style={{ color: CAT_STYLE[seleccionado.categoria]?.color ?? '#6b7280' }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-gray-900 font-black text-xl leading-tight">{seleccionado.nombre}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <span className="text-sm font-mono text-gray-500">{seleccionado.codigo}</span>
+                    <span className="text-sm font-black px-3 py-0.5 rounded-lg bg-orange-100 text-orange-800">
+                      BODEGA {seleccionado.bodega}
+                    </span>
+                  </div>
+                </div>
+                <button onClick={cancelar} className="text-gray-400 hover:text-gray-700 transition-colors">
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="mb-5">
+                <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">
+                  Cantidad recontada <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="number" step="0.001" min="0" autoFocus required
+                  placeholder="0"
+                  value={cantidad}
+                  onChange={e => setCantidad(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter' && cantidad !== '') guardarConteo() }}
+                  className="w-full rounded-xl px-4 py-4 text-5xl font-black font-mono text-right focus:outline-none transition-all border-2 text-gray-900 bg-gray-50"
+                  style={{ borderColor: cantidad ? '#ea580c' : '#e5e7eb' }}
+                />
+                <p className="text-sm mt-1 text-right text-gray-500">
+                  Unidad: <strong>{seleccionado.unidad_medida}</strong>
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 mb-6">
+                <div>
+                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">Bodega <span className="text-red-500">*</span></label>
+                  <select
+                    value={bodega}
+                    onChange={e => setBodega(e.target.value)}
+                    className="w-full rounded-xl px-4 py-3 text-xl font-black font-mono focus:outline-none transition-all border-2 text-orange-800 bg-orange-50 cursor-pointer"
+                    style={{ borderColor: bodega ? '#ea580c' : '#e5e7eb' }}>
+                    <option value="">-- Seleccionar --</option>
+                    {['001','002','003','006','008'].map(b => (
+                      <option key={b} value={b}>{b}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">
+                    <MapPin size={12} className="inline mr-1" />Ubicación
+                    <span className="ml-1 text-gray-400 normal-case font-normal text-xs">(opcional)</span>
+                  </label>
+                  <input
+                    type="text" placeholder="Estante, rack..."
+                    value={ubicacion}
+                    onChange={e => setUbicacion(e.target.value)}
+                    className="w-full rounded-xl px-4 py-3 text-base focus:outline-none transition-all border-2 border-gray-200 text-gray-900 bg-gray-50"
+                    onFocus={e => { e.target.style.borderColor = '#ea580c' }}
+                    onBlur={e => { e.target.style.borderColor = '#e5e7eb' }}
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button onClick={cancelar}
+                  className="flex-1 py-3.5 rounded-xl text-sm font-bold border-2 border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
+                  Cancelar
+                </button>
+                <button onClick={guardarConteo}
+                  disabled={guardando || cantidad === '' || !bodega}
+                  className="flex-1 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-40 text-white"
+                  style={{ background: 'linear-gradient(135deg,#c2410c,#ea580c)' }}>
+                  {guardando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
+                  {guardando ? 'Guardando...' : 'Registrar reconteo'}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Búsqueda */}
+        <div className="mb-6">
+          <p className="text-xs font-black uppercase tracking-widest mb-3 text-orange-600">
+            Buscar producto para recontar
+          </p>
+          <div className="relative">
+            <Search size={22} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+            {buscando && <Loader2 size={18} className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-orange-500" />}
+            <input
+              type="text"
+              placeholder="Código o nombre del producto..."
+              value={busqueda}
+              onChange={e => setBusqueda(e.target.value)}
+              className="w-full rounded-2xl py-5 text-xl font-semibold focus:outline-none transition-all border-2 text-gray-900 bg-white shadow-sm"
+              style={{ paddingLeft: '3rem', borderColor: busqueda ? '#ea580c' : '#e5e7eb' }}
+            />
+            {busqueda && (
+              <button onClick={() => { setBusqueda(''); setResultados([]) }}
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors">
+                <X size={18} />
+              </button>
+            )}
+          </div>
+
+          {resultados.length > 0 && (
+            <div className="mt-2 bg-white rounded-2xl overflow-hidden shadow-lg border border-gray-200">
+              {resultados.map((p, i) => {
+                const cat = CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }
+                const yaRecontado = conteosHoy.some(c => c.producto_id === p.id)
+                return (
+                  <button
+                    key={p.id}
+                    onClick={() => seleccionar(p)}
+                    className="w-full px-5 py-4 flex items-center gap-4 hover:bg-orange-50 transition-all text-left"
+                    style={{ borderBottom: i < resultados.length - 1 ? '1px solid #f3f4f6' : 'none' }}>
+                    <div className="flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center"
+                      style={{ background: cat.bg }}>
+                      <span className="text-base font-black" style={{ color: cat.color }}>{cat.label}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-lg font-black text-gray-900">{p.nombre}</p>
+                        {yaRecontado && (
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-orange-100 text-orange-700">↺ Recontado</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-sm font-mono text-gray-500">{p.codigo}</span>
+                        <span className="text-base font-black text-orange-700">BOD {p.bodega}</span>
+                        <span className="text-sm text-gray-500">{p.unidad_medida}</span>
+                      </div>
+                    </div>
+                    <div className="flex-shrink-0 w-9 h-9 rounded-full bg-orange-100 flex items-center justify-center">
+                      <RefreshCw size={16} className="text-orange-600" />
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {busqueda && !buscando && resultados.length === 0 && (
+            <div className="mt-2 bg-white rounded-2xl px-5 py-6 text-center border border-gray-200">
+              <p className="text-base text-gray-500">Sin resultados para <strong>"{busqueda}"</strong></p>
+            </div>
+          )}
+        </div>
+
+        {!busqueda && resultados.length === 0 && conteosHoy.length === 0 && !cargandoHoy && (
+          <div className="text-center py-16 rounded-2xl mb-6 bg-white border-2 border-dashed border-orange-200">
+            <RefreshCw size={56} className="mx-auto mb-4 text-orange-200" />
+            <p className="text-xl font-bold text-gray-500">Busca un producto para recontar</p>
+            <p className="text-sm mt-2 text-gray-400">Solo los ítems que presenten diferencias deben recontarse</p>
+          </div>
+        )}
+
+        {/* Reconteos del día */}
+        {(conteosHoy.length > 0 || cargandoHoy) && (
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <ClipboardList size={20} className="text-orange-600" />
+              <p className="text-sm font-black uppercase tracking-widest text-orange-700">
+                Recontados hoy — {conteosHoy.length} ítem{conteosHoy.length !== 1 ? 's' : ''}
+              </p>
+            </div>
+            {cargandoHoy ? (
+              <div className="flex justify-center py-8">
+                <Loader2 size={24} className="animate-spin text-orange-500" />
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl overflow-hidden border-2 border-orange-100 shadow-sm">
+                {conteosHoy.map((c, i) => {
+                  const p = c.almacen_productos
+                  const cat = p ? (CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }) : null
+                  return (
+                    <div key={`${c.producto_id}-${i}`}
+                      className="px-5 py-4 flex items-center gap-4"
+                      style={{ borderBottom: i < conteosHoy.length - 1 ? '1px solid #fff7ed' : 'none', background: i % 2 === 0 ? 'white' : '#fffbf5' }}>
+                      <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
+                        style={{ background: cat?.bg ?? '#f3f4f6' }}>
+                        <span className="text-sm font-black" style={{ color: cat?.color ?? '#6b7280' }}>{cat?.label ?? '?'}</span>
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-lg font-black text-gray-900 truncate">{p?.nombre ?? c.producto_id}</p>
+                        <div className="flex items-center gap-3 mt-1 flex-wrap">
+                          {(() => {
+                            const bodMatch = c.observacion?.match(/^BOD:(\w+)/)
+                            const bodEfectiva = bodMatch ? bodMatch[1] : p?.bodega
+                            const obsLimpia  = c.observacion?.replace(/^BOD:\w+\s*\|\s*/, '').replace(/^BOD:\w+$/, '') || null
+                            return <>
+                              {bodEfectiva && <span className="text-sm font-black text-orange-700">BOD {bodEfectiva}</span>}
+                              {obsLimpia && <span className="text-sm text-gray-600 font-semibold"><MapPin size={12} className="inline mr-1" />{obsLimpia}</span>}
+                            </>
+                          })()}
+                        </div>
+                        <div className="flex items-center gap-2 mt-1 flex-wrap">
+                          {c.contado_por_nombre && <span className="text-sm font-bold text-gray-700">👤 {c.contado_por_nombre}</span>}
+                          {c.created_at && (
+                            <span className="text-sm text-gray-500">
+                              🕐 {new Date(c.created_at).toLocaleString('es-CO', { timeZone: 'America/Bogota', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="text-right flex-shrink-0">
+                        <span className="text-4xl font-black text-orange-600">{c.conteo_fisico}</span>
+                        <span className="text-sm ml-1 text-gray-500">{p?.unidad_medida ?? ''}</span>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </main>
+  )
+}

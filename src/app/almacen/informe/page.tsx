@@ -11,7 +11,8 @@ type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boo
 type Producto = {
   id: string; codigo: string; nombre: string; categoria: string; bodega: string
   unidad_medida: string; costo_unitario: number; stock_sistema: number
-  conteo_fisico: number | null; diferencia: number | null; valor_diferencia: number | null
+  conteo_fisico: number | null; reconteo_fisico: number | null
+  diferencia: number | null; valor_diferencia: number | null
   fecha_conteo: string | null; contado_por: string | null; ubicacion: string | null
 }
 
@@ -256,7 +257,7 @@ export default function InformePage() {
             <table className="w-full text-sm min-w-[1000px]">
               <thead>
                 <tr className="border-b-2 border-gray-100 bg-gray-50">
-                  {['BOD','CAT','CÓDIGO','PRODUCTO','UM','STOCK SIST.','CONTEO FÍS.','DIFERENCIA','VALOR AJUSTE ($)','CONTADO POR','ESTADO'].map(h => (
+                  {['BOD','CAT','CÓDIGO','PRODUCTO','UM','STOCK SIST.','CONTEO FÍS.','RECONTEO','DIFERENCIA','VALOR AJUSTE ($)','CONTADO POR','ESTADO'].map(h => (
                     <th key={h} className="px-4 py-4 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
@@ -304,6 +305,13 @@ export default function InformePage() {
                         {noCount
                           ? <span className="text-sm px-3 py-1 rounded-lg font-bold bg-amber-100 text-amber-700">Pendiente</span>
                           : <span className="text-base font-bold font-mono text-gray-900">{p.conteo_fisico}</span>
+                        }
+                      </td>
+                      {/* RECONTEO */}
+                      <td className="px-4 py-3">
+                        {p.reconteo_fisico !== null
+                          ? <span className="text-base font-bold font-mono text-orange-700 bg-orange-50 px-2 py-0.5 rounded-lg border border-orange-200">↺ {p.reconteo_fisico}</span>
+                          : <span className="text-gray-300">—</span>
                         }
                       </td>
                       {/* DIFERENCIA */}
