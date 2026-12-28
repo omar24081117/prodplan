@@ -117,12 +117,13 @@ export default function InformePage() {
     return estadoOk && catOk && bodegaOk && busOk
   })
 
-  const hayFiltro     = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || !!busqueda
+  const hayFiltro  = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || !!busqueda
+  const valorFiltrado = filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0)
   const totalsFilt = {
     total:      filtrados.length,
     contados:   filtrados.filter(p => p.conteo_fisico !== null).length,
     noContados: filtrados.filter(p => p.conteo_fisico === null).length,
-    ajuste:     filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0),
+    ajuste:     valorFiltrado,
   }
 
   return (
