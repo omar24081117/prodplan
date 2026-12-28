@@ -126,7 +126,7 @@ export async function POST(request: NextRequest) {
   for (let i = 0; i < rows.length; i += BATCH) {
     const { data, error } = await supabase
       .from('almacen_conteos')
-      .upsert(rows.slice(i, i + BATCH), { onConflict: 'fecha,producto_id' })
+      .upsert(rows.slice(i, i + BATCH), { onConflict: 'fecha,producto_id,contado_por_cedula' })
       .select('id')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     guardados += data?.length ?? 0

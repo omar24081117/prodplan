@@ -59,14 +59,24 @@ export async function GET(request: NextRequest) {
     page++
   }
 
-  // Mapa: último conteo por producto (ya vienen ordenados desc)
-  const conteoMap: Record<string, ConteoRaw> = {}
+  // Mapa: suma de todos los conteos por producto (múltiples personas/ubicaciones)
+  type ConteoAcum = { conteo_fisico: number; fecha: string; contado_por_nombre: string | null; observacion: string | null }
+  const conteoMap: Record<string, ConteoAcum> = {}
   for (const c of conteos) {
-    if (!conteoMap[c.producto_id]) conteoMap[c.producto_id] = c
+    if (!conteoMap[c.producto_id]) {
+      conteoMap[c.producto_id] = { conteo_fisico: c.conteo_fisico, fecha: c.fecha, contado_por_nombre: c.contado_por_nombre, observacion: c.observacion }
+    } else {
+      conteoMap[c.producto_id].conteo_fisico += c.conteo_fisico
+      // Conservar la fecha/persona más reciente
+      if (c.fecha >= conteoMap[c.producto_id].fecha) {
+        conteoMap[c.producto_id].fecha = c.fecha
+        conteoMap[c.producto_id].contado_por_nombre = c.contado_por_nombre
+      }
+    }
   }
 
   // Resultado: todos los productos con estado de conteo
-  const resultado = (productos ?? []).map(p => {
+  const resultado = productos.map(p => {
     const c = conteoMap[p.id]
     const conteo_fisico    = c?.conteo_fisico ?? null
     const diferencia       = conteo_fisico !== null ? Math.round((conteo_fisico - p.stock_sistema) * 10000) / 10000 : null
