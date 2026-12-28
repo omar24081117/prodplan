@@ -117,7 +117,13 @@ export default function InformePage() {
     return estadoOk && catOk && bodegaOk && busOk
   })
 
-  const valorFiltrado = filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0)
+  const hayFiltro     = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || !!busqueda
+  const totalsFilt = {
+    total:      filtrados.length,
+    contados:   filtrados.filter(p => p.conteo_fisico !== null).length,
+    noContados: filtrados.filter(p => p.conteo_fisico === null).length,
+    ajuste:     filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0),
+  }
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -173,42 +179,34 @@ export default function InformePage() {
         </div>
 
         {/* Tiles de resumen — reflejan el filtro activo */}
-        {totales && (() => {
-          const hayFiltro = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || busqueda
-          const totalFilt    = filtrados.length
-          const contadosFilt = filtrados.filter(p => p.conteo_fisico !== null).length
-          const noContFilt   = filtrados.filter(p => p.conteo_fisico === null).length
-          const ajusteFilt   = filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0)
-          const sub = hayFiltro ? '(filtrado)' : ''
-          return (
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
-              {[
-                { label: 'Total productos', value: totalFilt,         color: '#1e40af', bg: '#eff6ff', border: '#bfdbfe', sub: sub || 'ítems en sistema' },
-                { label: 'Contados',        value: contadosFilt,      color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0', sub: sub || 'ítems verificados' },
-                { label: 'No contados',     value: noContFilt,        color: '#b45309', bg: '#fffbeb', border: '#fde68a', sub: sub || 'pendientes' },
-                {
-                  label: 'Valor ajuste', value: fmtCOP(ajusteFilt),
-                  color: ajusteFilt < 0 ? '#dc2626' : '#15803d',
-                  bg: ajusteFilt < 0 ? '#fef2f2' : '#f0fdf4',
-                  border: ajusteFilt < 0 ? '#fecaca' : '#bbf7d0',
-                  sub: sub || 'ajuste total ($)'
-                },
-              ].map(t => (
-                <div key={t.label} className="rounded-2xl p-5 shadow-sm border"
-                  style={{ background: t.bg, borderColor: t.border }}>
-                  <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">{t.label}</p>
-                  <p className="text-2xl font-black" style={{ color: t.color }}>{t.value}</p>
-                  <p className="text-xs mt-1 text-gray-400">{t.sub}</p>
-                </div>
-              ))}
-              {hayFiltro && (
-                <div className="col-span-2 sm:col-span-4 text-xs text-gray-400 -mt-2 px-1">
-                  Totales del sistema completo: {totales.total} productos · {totales.contados} contados · {fmtCOP(totales.totalAjuste)} ajuste
-                </div>
-              )}
-            </div>
-          )
-        })()}
+        {totales && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
+            {([
+              { label: 'Total productos', value: totalsFilt.total,      color: '#1e40af', bg: '#eff6ff', border: '#bfdbfe', sub: hayFiltro ? '(filtrado)' : 'ítems en sistema' },
+              { label: 'Contados',        value: totalsFilt.contados,   color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0', sub: hayFiltro ? '(filtrado)' : 'ítems verificados' },
+              { label: 'No contados',     value: totalsFilt.noContados, color: '#b45309', bg: '#fffbeb', border: '#fde68a', sub: hayFiltro ? '(filtrado)' : 'pendientes' },
+              {
+                label: 'Valor ajuste', value: fmtCOP(totalsFilt.ajuste),
+                color: totalsFilt.ajuste < 0 ? '#dc2626' : '#15803d',
+                bg:    totalsFilt.ajuste < 0 ? '#fef2f2' : '#f0fdf4',
+                border:totalsFilt.ajuste < 0 ? '#fecaca' : '#bbf7d0',
+                sub: hayFiltro ? '(filtrado)' : 'ajuste total ($)'
+              },
+            ] as { label: string; value: string | number; color: string; bg: string; border: string; sub: string }[]).map(t => (
+              <div key={t.label} className="rounded-2xl p-5 shadow-sm border"
+                style={{ background: t.bg, borderColor: t.border }}>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">{t.label}</p>
+                <p className="text-2xl font-black" style={{ color: t.color }}>{t.value}</p>
+                <p className="text-xs mt-1 text-gray-400">{t.sub}</p>
+              </div>
+            ))}
+            {hayFiltro && (
+              <div className="col-span-2 sm:col-span-4 text-xs text-gray-400 -mt-2 px-1">
+                Sistema completo: {totales.total} productos · {totales.contados} contados · {fmtCOP(totales.totalAjuste)} ajuste global
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Filtros de tabla */}
         {cargado && (
