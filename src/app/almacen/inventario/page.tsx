@@ -50,6 +50,7 @@ export default function InventarioPage() {
   const [conteosHoy,    setConteosHoy]    = useState<ConteoRegistrado[]>([])
   const [cargandoHoy,   setCargandoHoy]   = useState(false)
   const [filtroPersona, setFiltroPersona] = useState('todas')
+  const [busquedaConteos, setBusquedaConteos] = useState('')
 
   useEffect(() => {
     try { const s = localStorage.getItem(SESSION_KEY); if (s) setUsuario(JSON.parse(s)) } catch { /* noop */ }
@@ -166,7 +167,14 @@ export default function InventarioPage() {
   )
 
   const personasHoy = ['todas', ...Array.from(new Set(conteosHoy.map(c => c.contado_por_nombre ?? 'Sin nombre').filter(Boolean)))]
-  const conteosFiltrados = filtroPersona === 'todas' ? conteosHoy : conteosHoy.filter(c => c.contado_por_nombre === filtroPersona)
+  const conteosFiltrados = conteosHoy.filter(c => {
+    const porPersona = filtroPersona === 'todas' || c.contado_por_nombre === filtroPersona
+    const q = busquedaConteos.trim().toLowerCase()
+    const porBusqueda = !q
+      || (c.almacen_productos?.nombre ?? '').toLowerCase().includes(q)
+      || (c.almacen_productos?.codigo ?? '').toLowerCase().includes(q)
+    return porPersona && porBusqueda
+  })
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -397,7 +405,27 @@ export default function InventarioPage() {
               </p>
             </div>
 
-            {/* Filtro por persona — siempre visible cuando hay conteos */}
+            {/* Búsqueda en conteos */}
+            <div className="relative mb-3">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Buscar en contados hoy..."
+                value={busquedaConteos}
+                onChange={e => setBusquedaConteos(e.target.value)}
+                className="w-full rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none border-2 border-gray-200 text-gray-900 bg-white"
+                onFocus={e => { e.target.style.borderColor = '#16a34a' }}
+                onBlur={e => { e.target.style.borderColor = '#e5e7eb' }}
+              />
+              {busquedaConteos && (
+                <button onClick={() => setBusquedaConteos('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700">
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {/* Filtro por persona */}
             <div className="flex gap-2 flex-wrap mb-3">
               {personasHoy.map(nombre => (
                 <button key={nombre} onClick={() => setFiltroPersona(nombre)}
