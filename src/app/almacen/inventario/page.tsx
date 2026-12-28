@@ -165,6 +165,9 @@ export default function InventarioPage() {
     </div>
   )
 
+  const personasHoy = ['todas', ...Array.from(new Set(conteosHoy.map(c => c.contado_por_nombre ?? 'Sin nombre').filter(Boolean)))]
+  const conteosFiltrados = filtroPersona === 'todas' ? conteosHoy : conteosHoy.filter(c => c.contado_por_nombre === filtroPersona)
+
   return (
     <main className="min-h-screen bg-gray-50">
 
@@ -384,10 +387,7 @@ export default function InventarioPage() {
         )}
 
         {/* Conteos del día */}
-        {(conteosHoy.length > 0 || cargandoHoy) && (() => {
-          const personas = ['todas', ...Array.from(new Set(conteosHoy.map(c => c.contado_por_nombre ?? 'Sin nombre').filter(Boolean)))]
-          const conteosFiltrados = filtroPersona === 'todas' ? conteosHoy : conteosHoy.filter(c => c.contado_por_nombre === filtroPersona)
-          return (
+        {(conteosHoy.length > 0 || cargandoHoy) && (
           <div>
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <ClipboardList size={20} className="text-green-600" />
@@ -396,22 +396,22 @@ export default function InventarioPage() {
                 {filtroPersona !== 'todas' && <span className="normal-case font-semibold text-gray-500 ml-1">({conteosHoy.length} total)</span>}
               </p>
             </div>
-            {/* Filtro por persona */}
-            {personas.length > 2 && (
-              <div className="flex gap-2 flex-wrap mb-3">
-                {personas.map(p => (
-                  <button key={p} onClick={() => setFiltroPersona(p)}
-                    className="text-xs px-3 py-1.5 rounded-xl font-bold transition-all border-2"
-                    style={{
-                      background:   filtroPersona === p ? '#15803d' : 'white',
-                      borderColor:  filtroPersona === p ? '#15803d' : '#e5e7eb',
-                      color:        filtroPersona === p ? 'white'   : '#6b7280',
-                    }}>
-                    {p === 'todas' ? 'Todos' : p}
-                  </button>
-                ))}
-              </div>
-            )}
+
+            {/* Filtro por persona — siempre visible cuando hay conteos */}
+            <div className="flex gap-2 flex-wrap mb-3">
+              {personasHoy.map(nombre => (
+                <button key={nombre} onClick={() => setFiltroPersona(nombre)}
+                  className="text-xs px-3 py-1.5 rounded-xl font-bold transition-all border-2"
+                  style={{
+                    background:  filtroPersona === nombre ? '#15803d' : 'white',
+                    borderColor: filtroPersona === nombre ? '#15803d' : '#e5e7eb',
+                    color:       filtroPersona === nombre ? 'white'   : '#6b7280',
+                  }}>
+                  {nombre === 'todas' ? 'Todos' : nombre}
+                </button>
+              ))}
+            </div>
+
             {cargandoHoy ? (
               <div className="flex justify-center py-8">
                 <Loader2 size={24} className="animate-spin text-blue-500" />
@@ -419,32 +419,27 @@ export default function InventarioPage() {
             ) : (
               <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
                 {conteosFiltrados.map((c, i) => {
-                  const p = c.almacen_productos
-                  const cat = p ? (CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }) : null
+                  const prod = c.almacen_productos
+                  const cat  = prod ? (CAT_STYLE[prod.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }) : null
+                  const bodEfectiva = prod?.bodega ?? '—'
+                  const obsLimpia   = c.observacion?.replace(/^BOD:\w+\s*\|\s*/, '').replace(/^BOD:\w+$/, '') || null
                   return (
-                    <div key={`${c.producto_id}-${i}`}
+                    <div key={`${c.producto_id}-${c.created_at}-${i}`}
                       className="px-5 py-4 flex items-center gap-4"
-                      style={{ borderBottom: i < conteosHoy.length - 1 ? '1px solid #f9fafb' : 'none', background: i % 2 === 0 ? 'white' : '#fafafa' }}>
+                      style={{ borderBottom: i < conteosFiltrados.length - 1 ? '1px solid #f9fafb' : 'none', background: i % 2 === 0 ? 'white' : '#fafafa' }}>
                       <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
                         style={{ background: cat?.bg ?? '#f3f4f6' }}>
                         <span className="text-sm font-black" style={{ color: cat?.color ?? '#6b7280' }}>{cat?.label ?? '?'}</span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-lg font-black text-gray-900 truncate">{p?.nombre ?? c.producto_id}</p>
+                        <p className="text-lg font-black text-gray-900 truncate">{prod?.nombre ?? c.producto_id}</p>
                         <div className="flex items-center gap-3 mt-1 flex-wrap">
-                          {(() => {
-                            const bodMatch = c.observacion?.match(/^BOD:(\w+)/)
-                            const bodEfectiva = bodMatch ? bodMatch[1] : p?.bodega
-                            const obsLimpia  = c.observacion?.replace(/^BOD:\w+\s*\|\s*/, '').replace(/^BOD:\w+$/, '') || null
-                            return <>
-                              {bodEfectiva && <span className="text-sm font-black text-blue-700">BOD {bodEfectiva}</span>}
-                              {obsLimpia && (
-                                <span className="text-sm text-gray-600 font-semibold">
-                                  <MapPin size={12} className="inline mr-1" />{obsLimpia}
-                                </span>
-                              )}
-                            </>
-                          })()}
+                          <span className="text-sm font-black text-blue-700">BOD {bodEfectiva}</span>
+                          {obsLimpia && (
+                            <span className="text-sm text-gray-600 font-semibold">
+                              <MapPin size={12} className="inline mr-1" />{obsLimpia}
+                            </span>
+                          )}
                         </div>
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                           {c.contado_por_nombre && (
@@ -459,7 +454,7 @@ export default function InventarioPage() {
                       </div>
                       <div className="text-right flex-shrink-0">
                         <span className="text-4xl font-black text-green-600">{c.conteo_fisico}</span>
-                        <span className="text-sm ml-1 text-gray-500">{p?.unidad_medida ?? ''}</span>
+                        <span className="text-sm ml-1 text-gray-500">{prod?.unidad_medida ?? ''}</span>
                       </div>
                     </div>
                   )
@@ -467,8 +462,7 @@ export default function InventarioPage() {
               </div>
             )}
           </div>
-          )
-        })()}
+        )}
       </div>
     </main>
   )
