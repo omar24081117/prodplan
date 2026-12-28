@@ -2,9 +2,6 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import * as XLSX from 'xlsx'
 
-const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']
-function fmtFecha(f: string) { const [y,m,d]=f.split('-'); return `${d} ${MESES[parseInt(m)-1]} ${y}` }
-
 const CAT_LABEL: Record<string, string> = {
   materia_prima:      'Materias Primas',
   material_empaque:   'Material de Empaque',
@@ -13,119 +10,119 @@ const CAT_LABEL: Record<string, string> = {
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
-  const desde  = searchParams.get('desde')
-  const hasta  = searchParams.get('hasta')
+  const desde   = searchParams.get('desde')
+  const hasta   = searchParams.get('hasta')
   const exportar = searchParams.get('exportar') === 'true'
 
   if (!desde || !hasta) return NextResponse.json({ error: 'desde y hasta requeridos' }, { status: 400 })
 
   const supabase = await createClient()
 
-  type ConteoRow = {
-    fecha: string; conteo_fisico: number; diferencia: number; stock_sistema: number
-    almacen_productos: { id: string; codigo: string; nombre: string; categoria: string; unidad_medida: string; costo_unitario: number; stock_sistema: number } | null
-  }
+  // Todos los productos activos
+  const { data: productos, error: e1 } = await supabase
+    .from('almacen_productos')
+    .select('id, codigo, nombre, categoria, bodega, unidad_medida, costo_unitario, stock_sistema')
+    .eq('activo', true)
+    .order('categoria')
+    .order('nombre')
 
-  // Paginar conteos (puede haber más de 1000)
+  if (e1) return NextResponse.json({ error: e1.message }, { status: 500 })
+
+  // Todos los conteos en el rango (paginados), ordenados por fecha desc para quedarnos con el más reciente
   const PAGE = 1000
-  let conteos: ConteoRow[] = []
+  type ConteoRaw = { producto_id: string; fecha: string; conteo_fisico: number; contado_por_nombre: string | null; observacion: string | null }
+  let conteos: ConteoRaw[] = []
   let page = 0
   while (true) {
     const { data, error } = await supabase
       .from('almacen_conteos')
-      .select('*, almacen_productos(id, codigo, nombre, categoria, unidad_medida, costo_unitario, stock_sistema)')
+      .select('producto_id, fecha, conteo_fisico, contado_por_nombre, observacion')
       .gte('fecha', desde)
       .lte('fecha', hasta)
-      .order('fecha')
+      .order('fecha', { ascending: false })
       .range(page * PAGE, (page + 1) * PAGE - 1)
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     if (!data || data.length === 0) break
-    conteos = conteos.concat(data as ConteoRow[])
+    conteos = conteos.concat(data as ConteoRaw[])
     if (data.length < PAGE) break
     page++
   }
 
-  // Agrupar por producto
-  type ProdInfo = {
-    codigo: string; nombre: string; categoria: string
-    unidad_medida: string; costo_unitario: number; stock_sistema: number
-    conteos: { fecha: string; conteo_fisico: number; diferencia: number; stock_sistema: number }[]
+  // Mapa: último conteo por producto (ya vienen ordenados desc)
+  const conteoMap: Record<string, ConteoRaw> = {}
+  for (const c of conteos) {
+    if (!conteoMap[c.producto_id]) conteoMap[c.producto_id] = c
   }
 
-  const productoMap: Record<string, ProdInfo> = {}
-  for (const c of conteos ?? []) {
-    const p = c.almacen_productos
-    if (!p) continue
-    if (!productoMap[p.id]) {
-      productoMap[p.id] = { ...p, conteos: [] }
+  // Resultado: todos los productos con estado de conteo
+  const resultado = (productos ?? []).map(p => {
+    const c = conteoMap[p.id]
+    const conteo_fisico    = c?.conteo_fisico ?? null
+    const diferencia       = conteo_fisico !== null ? Math.round((conteo_fisico - p.stock_sistema) * 10000) / 10000 : null
+    const valor_diferencia = diferencia !== null ? Math.round(diferencia * p.costo_unitario * 100) / 100 : null
+    return {
+      id:              p.id,
+      codigo:          p.codigo,
+      nombre:          p.nombre,
+      categoria:       p.categoria,
+      bodega:          p.bodega,
+      unidad_medida:   p.unidad_medida,
+      costo_unitario:  p.costo_unitario,
+      stock_sistema:   p.stock_sistema,
+      conteo_fisico,
+      diferencia,
+      valor_diferencia,
+      fecha_conteo:    c?.fecha ?? null,
+      contado_por:     c?.contado_por_nombre ?? null,
+      ubicacion:       c?.observacion ?? null,
     }
-    productoMap[p.id].conteos.push({
-      fecha: c.fecha,
-      conteo_fisico: c.conteo_fisico,
-      diferencia: c.diferencia,
-      stock_sistema: c.stock_sistema,
-    })
+  })
+
+  const contados    = resultado.filter(p => p.conteo_fisico !== null).length
+  const noContados  = resultado.length - contados
+  const totalAjuste = resultado.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0)
+
+  if (!exportar) {
+    return NextResponse.json({ desde, hasta, total: resultado.length, contados, noContados, totalAjuste, productos: resultado })
   }
 
-  const productos = Object.values(productoMap).map(p => {
-    const difs = p.conteos.map(c => c.diferencia)
-    const total_dif = difs.reduce((s, d) => s + d, 0)
-    const prom_dif  = difs.length ? total_dif / difs.length : 0
-    const valor_dif = total_dif * p.costo_unitario
-    return { ...p, total_dif, prom_dif, valor_dif, dias_contados: difs.length }
-  }).sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nombre.localeCompare(b.nombre))
-
-  if (!exportar) return NextResponse.json({ desde, hasta, productos })
-
-  // ──── Exportar a Excel ────
+  // ── Exportar Excel ──
   const wb = XLSX.utils.book_new()
 
-  // Hoja Resumen
-  const resumen = productos.map(p => ({
+  const rows = resultado.map(p => ({
     'CATEGORÍA':       CAT_LABEL[p.categoria] ?? p.categoria,
     'CÓDIGO':          p.codigo,
     'PRODUCTO':        p.nombre,
-    'UNIDAD':          p.unidad_medida,
+    'BODEGA':          p.bodega,
+    'UM':              p.unidad_medida,
     'STOCK SISTEMA':   p.stock_sistema,
-    'DÍAS CONTADOS':   p.dias_contados,
-    'TOTAL VARIACIÓN': Math.round(p.total_dif * 10000) / 10000,
-    'PROM. VARIACIÓN': Math.round(p.prom_dif * 10000) / 10000,
+    'CONTEO FÍSICO':   p.conteo_fisico !== null ? p.conteo_fisico : 'NO CONTADO',
+    'DIFERENCIA':      p.diferencia !== null ? p.diferencia : '',
     'COSTO UNIT.':     p.costo_unitario,
-    'VALOR VARIACIÓN': Math.round(p.valor_dif * 100) / 100,
+    'VALOR AJUSTE ($)': p.valor_diferencia !== null ? Math.round(p.valor_diferencia) : '',
+    'CONTADO POR':     p.contado_por ?? '',
+    'FECHA CONTEO':    p.fecha_conteo ?? '',
+    'ESTADO':          p.conteo_fisico === null ? 'NO CONTADO' : p.diferencia === 0 ? 'OK' : (p.diferencia ?? 0) > 0 ? 'SOBRANTE' : 'FALTANTE',
   }))
-  const wsRes = XLSX.utils.json_to_sheet(resumen)
-  wsRes['!cols'] = [{ wch:22 },{ wch:12 },{ wch:32 },{ wch:8 },{ wch:14 },{ wch:14 },{ wch:16 },{ wch:16 },{ wch:14 },{ wch:16 }]
-  XLSX.utils.book_append_sheet(wb, wsRes, 'Resumen')
 
-  // Hoja Detalle
-  const detalle: Record<string,string|number>[] = []
-  for (const p of productos) {
-    for (const c of p.conteos) {
-      detalle.push({
-        'FECHA':           fmtFecha(c.fecha),
-        'CATEGORÍA':       CAT_LABEL[p.categoria] ?? p.categoria,
-        'CÓDIGO':          p.codigo,
-        'PRODUCTO':        p.nombre,
-        'UNIDAD':          p.unidad_medida,
-        'STOCK SISTEMA':   c.stock_sistema,
-        'CONTEO FÍSICO':   c.conteo_fisico,
-        'DIFERENCIA':      c.diferencia,
-        'COSTO UNIT.':     p.costo_unitario,
-        'VALOR VARIACIÓN': Math.round(c.diferencia * p.costo_unitario * 100) / 100,
-      })
-    }
+  const ws = XLSX.utils.json_to_sheet(rows)
+  ws['!cols'] = [{ wch:22 },{ wch:14 },{ wch:36 },{ wch:10 },{ wch:6 },{ wch:14 },{ wch:14 },{ wch:12 },{ wch:14 },{ wch:16 },{ wch:24 },{ wch:14 },{ wch:12 }]
+  XLSX.utils.book_append_sheet(wb, ws, 'Inventario Físico')
+
+  // Hoja solo no contados
+  const noContadosRows = rows.filter(r => r['ESTADO'] === 'NO CONTADO')
+  if (noContadosRows.length > 0) {
+    const wsNC = XLSX.utils.json_to_sheet(noContadosRows)
+    wsNC['!cols'] = ws['!cols']
+    XLSX.utils.book_append_sheet(wb, wsNC, 'No Contados')
   }
-  const wsDet = XLSX.utils.json_to_sheet(detalle)
-  wsDet['!cols'] = [{ wch:20 },{ wch:22 },{ wch:12 },{ wch:32 },{ wch:8 },{ wch:14 },{ wch:14 },{ wch:12 },{ wch:14 },{ wch:16 }]
-  XLSX.utils.book_append_sheet(wb, wsDet, 'Detalle Diario')
 
   const buffer = XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' })
-  const nombre = `informe-almacen_${desde}_${hasta}.xlsx`
   return new NextResponse(buffer, {
     status: 200,
     headers: {
       'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'Content-Disposition': `attachment; filename="${nombre}"`,
+      'Content-Disposition': `attachment; filename="inventario-fisico_${desde}_${hasta}.xlsx"`,
     },
   })
 }

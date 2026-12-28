@@ -7,7 +7,7 @@ import {
   BarChart3, Package, TrendingUp, ArrowRight, Shield, Clock
 } from 'lucide-react'
 
-type Usuario = { cedula: string; nombre: string; rol: string }
+type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
 const SESSION_KEY = 'almacen_usuario'
 
 export default function AlmacenPage() {
@@ -193,7 +193,29 @@ export default function AlmacenPage() {
   )
 
   /* ── DASHBOARD ── */
-  const cards = [
+  const allCards = [
+    {
+      title: 'Inventario Cíclico',
+      desc:  'Conteo físico de productos a ciegas',
+      icon:  <ClipboardList size={28} strokeWidth={1.5} />,
+      href:  '/almacen/inventario',
+      accent:'#0ea5e9',
+      bg:    'linear-gradient(135deg,#001825,#002535)',
+      border:'rgba(14,165,233,0.25)',
+      tag:   'CONTAR',
+      privileged: false,
+    },
+    {
+      title: 'Informe de Inventario',
+      desc:  'Diferencias físico vs sistema · Ajuste de inventario',
+      icon:  <BarChart3 size={28} strokeWidth={1.5} />,
+      href:  '/almacen/informe',
+      accent:'#10b981',
+      bg:    'linear-gradient(135deg,#001a12,#002a1c)',
+      border:'rgba(16,185,129,0.25)',
+      tag:   'ANALIZAR',
+      privileged: true,
+    },
     {
       title: 'Cargar Inventario',
       desc:  'Importar productos desde Excel ERP',
@@ -203,26 +225,7 @@ export default function AlmacenPage() {
       bg:    'linear-gradient(135deg,#1c1200,#2a1a00)',
       border:'rgba(245,158,11,0.25)',
       tag:   'IMPORTAR',
-    },
-    {
-      title: 'Inventario Cíclico',
-      desc:  'Conteo físico diario por bodega',
-      icon:  <ClipboardList size={28} strokeWidth={1.5} />,
-      href:  '/almacen/inventario',
-      accent:'#0ea5e9',
-      bg:    'linear-gradient(135deg,#001825,#002535)',
-      border:'rgba(14,165,233,0.25)',
-      tag:   'CONTAR',
-    },
-    {
-      title: 'Informe de Variaciones',
-      desc:  'Reporte semanal físico vs sistema',
-      icon:  <BarChart3 size={28} strokeWidth={1.5} />,
-      href:  '/almacen/informe',
-      accent:'#10b981',
-      bg:    'linear-gradient(135deg,#001a12,#002a1c)',
-      border:'rgba(16,185,129,0.25)',
-      tag:   'ANALIZAR',
+      privileged: true,
     },
     {
       title: 'Horas Extra',
@@ -233,8 +236,10 @@ export default function AlmacenPage() {
       bg:    'linear-gradient(135deg,#150a25,#1e1035)',
       border:'rgba(168,85,247,0.25)',
       tag:   'TURNOS',
+      privileged: true,
     },
   ]
+  const cards = allCards.filter(c => !c.privileged || usuario.is_privileged)
 
   return (
     <main className="min-h-screen relative overflow-hidden" style={{ background: '#070b14' }}>
@@ -301,7 +306,7 @@ export default function AlmacenPage() {
               Flujo de trabajo recomendado
             </p>
             <p className="text-xs mt-0.5" style={{ color: '#64748b' }}>
-              1. Carga el Excel del ERP → 2. Realiza el conteo físico diario → 3. Genera el informe semanal
+              1. Carga el Excel del ERP (Director/Almacenista) → 2. Personal realiza el conteo a ciegas → 3. Director revisa el informe de diferencias
             </p>
           </div>
           <TrendingUp size={16} style={{ color: '#f59e0b' }} className="flex-shrink-0" />

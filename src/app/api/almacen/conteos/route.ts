@@ -38,6 +38,19 @@ export async function GET(request: NextRequest) {
   const supabase = await createClient()
 
   if (fecha) {
+    const soloConteos = searchParams.get('solo_conteos') === 'true'
+
+    if (soloConteos) {
+      // Devuelve solo los ítems que ya tienen conteo ese día
+      const { data: conteos, error } = await supabase
+        .from('almacen_conteos')
+        .select('producto_id, fecha, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
+        .eq('fecha', fecha)
+        .order('fecha', { ascending: false })
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      return NextResponse.json({ fecha, conteos: conteos ?? [] })
+    }
+
     const productos = await fetchAll<Producto>(() =>
       supabase.from('almacen_productos').select('*').eq('activo', true).order('bodega').order('nombre')
     )

@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Lock, Eye, EyeOff } from 'lucide-react'
 
-const RRHH_PASSWORD = 'RRHH2026@JP'
+const RRHH_PASSWORD = process.env.NEXT_PUBLIC_RRHH_PASSWORD || 'RRHH2026@JP'
 
 export default function RRHHLoginPage() {
   const router = useRouter()

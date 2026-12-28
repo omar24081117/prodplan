@@ -3,18 +3,22 @@ import { createClient } from '@/lib/supabase/server'
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
-  const categoria = searchParams.get('categoria')
+  const categoria  = searchParams.get('categoria')
   const soloActivos = searchParams.get('activos') !== 'false'
+  const busqueda   = searchParams.get('q')
+  const limit      = parseInt(searchParams.get('limit') ?? '0') || 0
 
   const supabase = await createClient()
   let q = supabase
     .from('almacen_productos')
-    .select('*')
+    .select('id, codigo, nombre, categoria, bodega, unidad_medida, costo_unitario, stock_sistema, activo')
     .order('categoria')
     .order('nombre')
 
   if (soloActivos) q = q.eq('activo', true)
-  if (categoria) q = q.eq('categoria', categoria)
+  if (categoria)   q = q.eq('categoria', categoria)
+  if (busqueda)    q = q.or(`nombre.ilike.%${busqueda}%,codigo.ilike.%${busqueda}%`)
+  if (limit > 0)   q = q.limit(limit)
 
   const { data, error } = await q
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
