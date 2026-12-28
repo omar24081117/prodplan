@@ -448,27 +448,22 @@ export default function InventarioPage() {
               <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
                 {conteosFiltrados.map((c, i) => {
                   const prod = c.almacen_productos
-                  const cat  = prod ? (CAT_STYLE[prod.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }) : null
                   const bodEfectiva = prod?.bodega ?? '—'
                   const obsLimpia   = c.observacion?.replace(/^BOD:\w+\s*\|\s*/, '').replace(/^BOD:\w+$/, '') || null
                   return (
                     <div key={`${c.producto_id}-${c.created_at}-${i}`}
                       className="px-5 py-4 flex items-center gap-4"
                       style={{ borderBottom: i < conteosFiltrados.length - 1 ? '1px solid #f9fafb' : 'none', background: i % 2 === 0 ? 'white' : '#fafafa' }}>
-                      <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
-                        style={{ background: cat?.bg ?? '#f3f4f6' }}>
-                        <span className="text-sm font-black" style={{ color: cat?.color ?? '#6b7280' }}>{cat?.label ?? '?'}</span>
+                      <div className="flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center bg-blue-100">
+                        <span className="text-base font-black text-blue-800">{bodEfectiva}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-lg font-black text-gray-900 truncate">{prod?.nombre ?? c.producto_id}</p>
-                        <div className="flex items-center gap-3 mt-1 flex-wrap">
-                          <span className="text-sm font-black text-blue-700">BOD {bodEfectiva}</span>
-                          {obsLimpia && (
-                            <span className="text-sm text-gray-600 font-semibold">
-                              <MapPin size={12} className="inline mr-1" />{obsLimpia}
-                            </span>
-                          )}
-                        </div>
+                        {obsLimpia && (
+                          <div className="flex items-center gap-1 mt-1 text-sm text-gray-500 font-semibold">
+                            <MapPin size={12} />{obsLimpia}
+                          </div>
+                        )}
                         <div className="flex items-center gap-2 mt-1 flex-wrap">
                           {c.contado_por_nombre && (
                             <span className="text-sm font-bold text-gray-700">👤 {c.contado_por_nombre}</span>
