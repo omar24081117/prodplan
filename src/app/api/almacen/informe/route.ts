@@ -17,19 +17,30 @@ export async function GET(request: NextRequest) {
   if (!desde || !hasta) return NextResponse.json({ error: 'desde y hasta requeridos' }, { status: 400 })
 
   const supabase = await createClient()
+  const PAGE = 1000
 
-  // Todos los productos activos
-  const { data: productos, error: e1 } = await supabase
-    .from('almacen_productos')
-    .select('id, codigo, nombre, categoria, bodega, unidad_medida, costo_unitario, stock_sistema')
-    .eq('activo', true)
-    .order('categoria')
-    .order('nombre')
-
-  if (e1) return NextResponse.json({ error: e1.message }, { status: 500 })
+  // Todos los productos activos (paginados — Supabase limita a 1000 por query)
+  type ProdRaw = { id: string; codigo: string; nombre: string; categoria: string; bodega: string; unidad_medida: string; costo_unitario: number; stock_sistema: number }
+  let productos: ProdRaw[] = []
+  {
+    let p = 0
+    while (true) {
+      const { data, error } = await supabase
+        .from('almacen_productos')
+        .select('id, codigo, nombre, categoria, bodega, unidad_medida, costo_unitario, stock_sistema')
+        .eq('activo', true)
+        .order('categoria')
+        .order('nombre')
+        .range(p * PAGE, (p + 1) * PAGE - 1)
+      if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+      if (!data || data.length === 0) break
+      productos = productos.concat(data as ProdRaw[])
+      if (data.length < PAGE) break
+      p++
+    }
+  }
 
   // Todos los conteos en el rango (paginados), ordenados por fecha desc para quedarnos con el más reciente
-  const PAGE = 1000
   type ConteoRaw = { producto_id: string; fecha: string; conteo_fisico: number; contado_por_nombre: string | null; observacion: string | null }
   let conteos: ConteoRaw[] = []
   let page = 0
