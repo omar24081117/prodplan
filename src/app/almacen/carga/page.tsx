@@ -135,15 +135,15 @@ export default function CargaPage() {
                   </div>
                 ) : stats && (
                   <div className="rounded-xl p-4 mb-5 bg-red-50 border border-red-200">
-                    <p className="text-sm font-bold text-red-800 mb-3">Se eliminará permanentemente:</p>
+                    <p className="text-sm font-bold text-red-800 mb-3">Se eliminarán los conteos actuales:</p>
                     <div className="flex gap-6 flex-wrap">
-                      <div>
-                        <p className="text-3xl font-black text-red-600">{stats.total_productos.toLocaleString('es-CO')}</p>
-                        <p className="text-xs text-red-700 font-semibold">productos del sistema</p>
-                      </div>
                       <div>
                         <p className="text-3xl font-black text-red-600">{stats.total_conteos.toLocaleString('es-CO')}</p>
                         <p className="text-xs text-red-700 font-semibold">conteos registrados</p>
+                      </div>
+                      <div>
+                        <p className="text-3xl font-black text-green-600">{stats.total_productos.toLocaleString('es-CO')}</p>
+                        <p className="text-xs text-green-700 font-semibold">productos se conservan ✓</p>
                       </div>
                       {stats.primera_fecha && stats.ultima_fecha && (
                         <div className="flex-1">
@@ -155,12 +155,12 @@ export default function CargaPage() {
                   </div>
                 )}
 
-                <div className="rounded-xl p-4 mb-5 bg-amber-50 border border-amber-200">
-                  <p className="text-sm font-bold text-amber-800 flex items-center gap-2">
-                    <Shield size={14} /> Los conteos históricos siguen disponibles en el Informe por rango de fechas
+                <div className="rounded-xl p-4 mb-5 bg-green-50 border border-green-200">
+                  <p className="text-sm font-bold text-green-800 flex items-center gap-2">
+                    <Shield size={14} /> El historial queda guardado en la base de datos
                   </p>
-                  <p className="text-xs text-amber-700 mt-1">
-                    Los registros en la base de datos no se pierden. Después del cierre, carga el nuevo Excel para comenzar el inventario.
+                  <p className="text-xs text-green-700 mt-1">
+                    En el Informe puedes seleccionar el rango de fechas del inventario anterior para consultarlo en cualquier momento.
                   </p>
                 </div>
 

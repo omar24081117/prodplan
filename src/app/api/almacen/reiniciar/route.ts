@@ -25,25 +25,16 @@ export async function GET() {
   })
 }
 
-// DELETE — elimina conteos Y productos (cierre total, inicio desde cero)
+// DELETE — elimina solo los conteos; los productos quedan para historial
 export async function DELETE(request: NextRequest) {
   const supabase = createAdminClient()
 
-  // 1. Borrar conteos primero (tienen FK a productos)
-  const { error: errConteos } = await supabase
+  const { error } = await supabase
     .from('almacen_conteos')
     .delete()
     .neq('id', '00000000-0000-0000-0000-000000000000')
 
-  if (errConteos) return NextResponse.json({ error: errConteos.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  // 2. Borrar productos
-  const { error: errProductos } = await supabase
-    .from('almacen_productos')
-    .delete()
-    .neq('id', '00000000-0000-0000-0000-000000000000')
-
-  if (errProductos) return NextResponse.json({ error: errProductos.message }, { status: 500 })
-
-  return NextResponse.json({ ok: true, mensaje: 'Inventario cerrado. Carga el nuevo archivo Excel para comenzar.' })
+  return NextResponse.json({ ok: true, mensaje: 'Conteos eliminados. El historial sigue disponible en el Informe por rango de fechas. Carga el nuevo archivo Excel para comenzar.' })
 }
