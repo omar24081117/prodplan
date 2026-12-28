@@ -124,13 +124,13 @@ export async function POST(request: NextRequest) {
     tipo,
   }))
 
-  // Guardar en lotes
+  // Insertar en lotes — cada conteo crea un registro nuevo (no sobrescribe)
   const BATCH = 500
   let guardados = 0
   for (let i = 0; i < rows.length; i += BATCH) {
     const { data, error } = await supabase
       .from('almacen_conteos')
-      .upsert(rows.slice(i, i + BATCH), { onConflict: 'fecha,producto_id,contado_por_cedula,tipo' })
+      .insert(rows.slice(i, i + BATCH))
       .select('id')
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     guardados += data?.length ?? 0
