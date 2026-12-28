@@ -289,7 +289,6 @@ export default function InformePage() {
                   <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">CONTADO POR</th>
                   <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">ESTADO</th>
                 </tr>
-                </tr>
               </thead>
               <tbody>
                 {filtrados.map((p, i) => {
