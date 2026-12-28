@@ -147,7 +147,7 @@ export default function InformePage() {
         )}
       </header>
 
-      <div className="max-w-7xl mx-auto px-4 py-5 pb-16">
+      <div className="w-full px-4 py-5 pb-16 max-w-[1600px] mx-auto">
 
         {/* Filtros de rango */}
         <div className="bg-white rounded-2xl p-5 mb-5 flex flex-wrap items-end gap-4 border border-gray-200 shadow-sm">
@@ -253,13 +253,30 @@ export default function InformePage() {
         )}
 
         {cargado && filtrados.length > 0 && (
-          <div className="bg-white rounded-2xl overflow-x-auto border border-gray-200 shadow-sm">
-            <table className="w-full text-sm min-w-[1100px]">
+          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+            {/* Hint scroll */}
+            <div className="px-4 py-2 bg-gray-50 border-b border-gray-100 text-xs text-gray-400 flex items-center gap-1.5">
+              <span>←</span>
+              <span>Desliza la tabla horizontalmente para ver todas las columnas</span>
+              <span>→</span>
+            </div>
+            <div className="overflow-x-auto">
+            <table className="text-sm" style={{ minWidth: '1200px', width: '100%' }}>
               <thead>
                 <tr className="border-b-2 border-gray-100 bg-gray-50">
-                  {['BOD','CAT','CÓDIGO','PRODUCTO','UM','STOCK','CONTEO','RECONTEO','DIFERENCIA','VALOR AJUSTE','CONTADO POR','ESTADO'].map(h => (
-                    <th key={h} className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">{h}</th>
-                  ))}
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap sticky left-0 bg-gray-50 z-10 border-r border-gray-200">BOD</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">CAT</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">CÓDIGO</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 sticky left-[52px] bg-gray-50 z-10 border-r border-gray-200" style={{ minWidth: '180px' }}>PRODUCTO</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">UM</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">STOCK</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">CONTEO</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">RECONTEO</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">DIFERENCIA</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">VALOR AJUSTE</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">CONTADO POR</th>
+                  <th className="px-2 py-3 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">ESTADO</th>
+                </tr>
                 </tr>
               </thead>
               <tbody>
@@ -274,8 +291,8 @@ export default function InformePage() {
                     <tr key={p.id}
                       className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
                       style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
-                      {/* BOD */}
-                      <td className="px-2 py-2">
+                      {/* BOD — sticky */}
+                      <td className="px-2 py-2 sticky left-0 z-10 border-r border-gray-100" style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
                         <span className="text-sm font-black px-2 py-0.5 rounded-lg bg-blue-100 text-blue-800">
                           {p.bodega}
                         </span>
@@ -288,9 +305,9 @@ export default function InformePage() {
                         </span>
                       </td>
                       {/* CÓDIGO */}
-                      <td className="px-2 py-2 font-mono text-xs text-gray-500">{p.codigo}</td>
-                      {/* PRODUCTO */}
-                      <td className="px-2 py-2 max-w-[180px]">
+                      <td className="px-2 py-2 font-mono text-xs text-gray-500 whitespace-nowrap">{p.codigo}</td>
+                      {/* PRODUCTO — sticky */}
+                      <td className="px-2 py-2 sticky left-[52px] z-10 border-r border-gray-100" style={{ background: i % 2 === 0 ? 'white' : '#fafafa', minWidth: '180px', maxWidth: '220px' }}>
                         <span className="text-sm font-bold text-gray-900 leading-tight block">{p.nombre}</span>
                         {p.ubicacion && <span className="text-xs text-gray-400 mt-0.5 block">📍 {p.ubicacion}</span>}
                       </td>
@@ -363,6 +380,7 @@ export default function InformePage() {
                 })}
               </tbody>
             </table>
+            </div>
           </div>
         )}
 
