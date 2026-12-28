@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   Warehouse, Loader2, LogOut, Upload, ClipboardList,
-  BarChart3, Package, TrendingUp, ArrowRight, Shield, Clock
+  BarChart3, Package, TrendingUp, ArrowRight, Shield
 } from 'lucide-react'
 
 type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
@@ -111,7 +111,7 @@ export default function AlmacenPage() {
   /* ── DASHBOARD ── */
   const allCards = [
     {
-      title: 'Inventario Cíclico',
+      title: 'Inventario',
       desc:  'Conteo físico de productos a ciegas',
       icon:  <ClipboardList size={32} strokeWidth={1.5} />,
       href:  '/almacen/inventario',
@@ -141,17 +141,6 @@ export default function AlmacenPage() {
       bg:    '#fffbeb',
       border:'#fde68a',
       tag:   'IMPORTAR',
-      privileged: true,
-    },
-    {
-      title: 'Horas Extra',
-      desc:  'Control de horas extra del personal de almacén',
-      icon:  <Clock size={32} strokeWidth={1.5} />,
-      href:  '/almacen/horas-extra',
-      accent:'#7c3aed',
-      bg:    '#faf5ff',
-      border:'#ddd6fe',
-      tag:   'TURNOS',
       privileged: true,
     },
   ]
