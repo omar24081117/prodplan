@@ -47,8 +47,9 @@ export default function InventarioPage() {
   const [guardando,       setGuardando]       = useState(false)
   const [exito,           setExito]           = useState(false)
 
-  const [conteosHoy,  setConteosHoy]  = useState<ConteoRegistrado[]>([])
-  const [cargandoHoy, setCargandoHoy] = useState(false)
+  const [conteosHoy,    setConteosHoy]    = useState<ConteoRegistrado[]>([])
+  const [cargandoHoy,   setCargandoHoy]   = useState(false)
+  const [filtroPersona, setFiltroPersona] = useState('todas')
 
   useEffect(() => {
     try { const s = localStorage.getItem(SESSION_KEY); if (s) setUsuario(JSON.parse(s)) } catch { /* noop */ }
@@ -383,21 +384,41 @@ export default function InventarioPage() {
         )}
 
         {/* Conteos del día */}
-        {(conteosHoy.length > 0 || cargandoHoy) && (
+        {(conteosHoy.length > 0 || cargandoHoy) && (() => {
+          const personas = ['todas', ...Array.from(new Set(conteosHoy.map(c => c.contado_por_nombre ?? 'Sin nombre').filter(Boolean)))]
+          const conteosFiltrados = filtroPersona === 'todas' ? conteosHoy : conteosHoy.filter(c => c.contado_por_nombre === filtroPersona)
+          return (
           <div>
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
               <ClipboardList size={20} className="text-green-600" />
               <p className="text-sm font-black uppercase tracking-widest text-green-700">
-                Contados hoy — {conteosHoy.length} ítem{conteosHoy.length !== 1 ? 's' : ''}
+                Contados hoy — {conteosFiltrados.length} ítem{conteosFiltrados.length !== 1 ? 's' : ''}
+                {filtroPersona !== 'todas' && <span className="normal-case font-semibold text-gray-500 ml-1">({conteosHoy.length} total)</span>}
               </p>
             </div>
+            {/* Filtro por persona */}
+            {personas.length > 2 && (
+              <div className="flex gap-2 flex-wrap mb-3">
+                {personas.map(p => (
+                  <button key={p} onClick={() => setFiltroPersona(p)}
+                    className="text-xs px-3 py-1.5 rounded-xl font-bold transition-all border-2"
+                    style={{
+                      background:   filtroPersona === p ? '#15803d' : 'white',
+                      borderColor:  filtroPersona === p ? '#15803d' : '#e5e7eb',
+                      color:        filtroPersona === p ? 'white'   : '#6b7280',
+                    }}>
+                    {p === 'todas' ? 'Todos' : p}
+                  </button>
+                ))}
+              </div>
+            )}
             {cargandoHoy ? (
               <div className="flex justify-center py-8">
                 <Loader2 size={24} className="animate-spin text-blue-500" />
               </div>
             ) : (
               <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
-                {conteosHoy.map((c, i) => {
+                {conteosFiltrados.map((c, i) => {
                   const p = c.almacen_productos
                   const cat = p ? (CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }) : null
                   return (
@@ -446,7 +467,8 @@ export default function InventarioPage() {
               </div>
             )}
           </div>
-        )}
+          )
+        })()}
       </div>
     </main>
   )
