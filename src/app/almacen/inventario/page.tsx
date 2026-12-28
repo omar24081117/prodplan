@@ -20,9 +20,9 @@ type ConteoRegistrado = {
 
 const SESSION_KEY = 'almacen_usuario'
 const CAT_STYLE: Record<string, { bg: string; color: string; label: string }> = {
-  materia_prima:      { bg: 'rgba(16,185,129,0.12)',  color: '#10b981', label: 'MP' },
-  material_empaque:   { bg: 'rgba(14,165,233,0.12)',  color: '#0ea5e9', label: 'ME' },
-  producto_terminado: { bg: 'rgba(245,158,11,0.12)',  color: '#f59e0b', label: 'MF' },
+  materia_prima:      { bg: '#dcfce7', color: '#15803d', label: 'MP' },
+  material_empaque:   { bg: '#dbeafe', color: '#1d4ed8', label: 'ME' },
+  producto_terminado: { bg: '#fef9c3', color: '#a16207', label: 'MF' },
 }
 
 export default function InventarioPage() {
@@ -32,22 +32,19 @@ export default function InventarioPage() {
   const [usuario,    setUsuario]    = useState<Usuario | null>(null)
   const [checking,   setChecking]   = useState(true)
 
-  // Búsqueda
   const [busqueda,   setBusqueda]   = useState('')
   const [resultados, setResultados] = useState<Producto[]>([])
   const [buscando,   setBuscando]   = useState(false)
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  // Conteo de un producto
   const [seleccionado, setSeleccionado] = useState<Producto | null>(null)
   const [cantidad,     setCantidad]     = useState('')
   const [ubicacion,    setUbicacion]    = useState('')
   const [guardando,    setGuardando]    = useState(false)
   const [exito,        setExito]        = useState(false)
 
-  // Conteos del día
-  const [conteosHoy,     setConteosHoy]     = useState<ConteoRegistrado[]>([])
-  const [cargandoHoy,    setCargandoHoy]    = useState(false)
+  const [conteosHoy,  setConteosHoy]  = useState<ConteoRegistrado[]>([])
+  const [cargandoHoy, setCargandoHoy] = useState(false)
 
   useEffect(() => {
     try { const s = localStorage.getItem(SESSION_KEY); if (s) setUsuario(JSON.parse(s)) } catch { /* noop */ }
@@ -66,7 +63,6 @@ export default function InventarioPage() {
 
   useEffect(() => { if (!checking) cargarConteosHoy() }, [checking, cargarConteosHoy])
 
-  // Búsqueda con debounce
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
     if (!busqueda.trim()) { setResultados([]); return }
@@ -82,12 +78,8 @@ export default function InventarioPage() {
   }, [busqueda])
 
   function seleccionar(p: Producto) {
-    setSeleccionado(p)
-    setCantidad('')
-    setUbicacion('')
-    setExito(false)
-    setBusqueda('')
-    setResultados([])
+    setSeleccionado(p); setCantidad(''); setUbicacion(''); setExito(false)
+    setBusqueda(''); setResultados([])
   }
 
   function cancelar() { setSeleccionado(null); setCantidad(''); setUbicacion('') }
@@ -107,10 +99,7 @@ export default function InventarioPage() {
         }),
       })
       if (res.ok) {
-        setExito(true)
-        setSeleccionado(null)
-        setCantidad('')
-        setUbicacion('')
+        setExito(true); setSeleccionado(null); setCantidad(''); setUbicacion('')
         cargarConteosHoy()
         setTimeout(() => setExito(false), 3000)
       }
@@ -119,145 +108,125 @@ export default function InventarioPage() {
   }
 
   if (checking) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#070b14' }}>
-      <Loader2 size={28} className="animate-spin" style={{ color: '#f59e0b' }} />
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <Loader2 size={32} className="animate-spin text-amber-500" />
     </div>
   )
   if (!usuario) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#070b14' }}>
-      <button onClick={() => router.push('/almacen')} className="text-sm underline" style={{ color: '#f59e0b' }}>Ir al inicio</button>
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <button onClick={() => router.push('/almacen')} className="text-sm font-semibold text-amber-600 underline">Ir al inicio</button>
     </div>
   )
 
   return (
-    <main className="min-h-screen" style={{ background: '#070b14' }}>
-      {/* Grid bg */}
-      <div className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: 'linear-gradient(rgba(14,165,233,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(14,165,233,0.015) 1px, transparent 1px)',
-          backgroundSize: '48px 48px'
-        }} />
+    <main className="min-h-screen bg-gray-50">
 
       {/* Header */}
-      <header className="sticky top-0 z-30 px-6 py-4 flex items-center justify-between"
-        style={{ background: 'rgba(7,11,20,0.97)', borderBottom: '1px solid #0f1e2e', backdropFilter: 'blur(12px)' }}>
+      <header className="sticky top-0 z-30 bg-white border-b border-gray-200 px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button onClick={() => router.push('/almacen')}
-            className="p-2 rounded-lg hover:bg-white/5 transition-all" style={{ color: '#64748b' }}>
-            <ArrowLeft size={18} />
+            className="p-2 rounded-lg hover:bg-gray-100 transition-all text-gray-500">
+            <ArrowLeft size={20} />
           </button>
-          <div className="w-px h-5" style={{ background: '#1a2640' }} />
-          <div className="p-1.5 rounded-lg" style={{ background: 'rgba(14,165,233,0.1)' }}>
-            <ScanLine size={16} style={{ color: '#0ea5e9' }} />
+          <div className="w-px h-6 bg-gray-200" />
+          <div className="p-2 rounded-xl bg-blue-50">
+            <ScanLine size={20} className="text-blue-600" />
           </div>
           <div>
-            <p className="text-white font-bold text-sm">Conteo de Inventario</p>
-            <p className="text-xs" style={{ color: '#475569' }}>{usuario.nombre} · {hoy}</p>
+            <p className="font-black text-gray-900 text-base">Conteo de Inventario</p>
+            <p className="text-xs text-gray-500">{usuario.nombre} · {hoy}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {exito && (
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold"
-              style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981', border: '1px solid rgba(16,185,129,0.3)' }}>
-              <CheckCircle2 size={12} /> Guardado
+            <div className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold bg-green-100 text-green-700 border border-green-200">
+              <CheckCircle2 size={14} /> Guardado
             </div>
           )}
-          <div className="text-xs px-3 py-1.5 rounded-lg font-bold"
-            style={{ background: 'rgba(14,165,233,0.1)', color: '#0ea5e9', border: '1px solid rgba(14,165,233,0.2)' }}>
+          <div className="text-sm px-4 py-2 rounded-xl font-bold bg-blue-50 text-blue-700 border border-blue-200">
             {conteosHoy.length} contados hoy
           </div>
         </div>
       </header>
 
-      <div className="relative z-10 max-w-2xl mx-auto px-4 py-6">
+      <div className="max-w-2xl mx-auto px-4 py-6">
 
         {/* Modal de conteo */}
         {seleccionado && (
           <div className="fixed inset-0 z-40 flex items-center justify-center px-4"
-            style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}>
-            <div className="w-full max-w-sm rounded-2xl p-6"
-              style={{ background: '#0d1525', border: '1px solid #1a2640', boxShadow: '0 24px 64px rgba(0,0,0,0.6)' }}>
+            style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
+            <div className="w-full max-w-sm bg-white rounded-2xl p-6 shadow-2xl border border-gray-200">
 
-              {/* Producto seleccionado */}
-              <div className="flex items-start gap-3 mb-5">
-                <div className="p-2.5 rounded-xl flex-shrink-0"
-                  style={{ background: CAT_STYLE[seleccionado.categoria]?.bg ?? 'rgba(100,116,139,0.1)' }}>
-                  <Package size={20} style={{ color: CAT_STYLE[seleccionado.categoria]?.color ?? '#64748b' }} />
+              <div className="flex items-start gap-4 mb-6 pb-5 border-b border-gray-100">
+                <div className="p-3 rounded-2xl flex-shrink-0"
+                  style={{ background: CAT_STYLE[seleccionado.categoria]?.bg ?? '#f3f4f6' }}>
+                  <Package size={28} style={{ color: CAT_STYLE[seleccionado.categoria]?.color ?? '#6b7280' }} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-white font-bold text-sm leading-tight">{seleccionado.nombre}</p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs font-mono" style={{ color: '#475569' }}>{seleccionado.codigo}</span>
-                    <span className="text-xs px-1.5 py-0.5 rounded font-bold"
-                      style={{ background: CAT_STYLE[seleccionado.categoria]?.bg, color: CAT_STYLE[seleccionado.categoria]?.color }}>
-                      {CAT_STYLE[seleccionado.categoria]?.label}
-                    </span>
-                    <span className="text-xs px-1.5 py-0.5 rounded font-bold"
-                      style={{ background: 'rgba(14,165,233,0.1)', color: '#0ea5e9' }}>
-                      BOD {seleccionado.bodega}
+                  <p className="text-gray-900 font-black text-xl leading-tight">{seleccionado.nombre}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-2">
+                    <span className="text-sm font-mono text-gray-500">{seleccionado.codigo}</span>
+                    <span className="text-sm font-black px-3 py-0.5 rounded-lg bg-blue-100 text-blue-800">
+                      BODEGA {seleccionado.bodega}
                     </span>
                   </div>
                 </div>
-                <button onClick={cancelar} style={{ color: '#475569' }} className="hover:text-white transition-colors">
-                  <X size={16} />
+                <button onClick={cancelar} className="text-gray-400 hover:text-gray-700 transition-colors">
+                  <X size={20} />
                 </button>
               </div>
 
-              {/* Cantidad */}
-              <div className="mb-4">
-                <label className="text-xs font-bold uppercase tracking-wider block mb-2" style={{ color: '#64748b' }}>
-                  Cantidad contada <span style={{ color: '#ef4444' }}>*</span>
+              <div className="mb-5">
+                <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">
+                  Cantidad contada <span className="text-red-500">*</span>
                 </label>
                 <input
                   type="number" step="0.001" min="0" autoFocus required
-                  placeholder={`0 ${seleccionado.unidad_medida}`}
+                  placeholder="0"
                   value={cantidad}
                   onChange={e => setCantidad(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter' && cantidad !== '') guardarConteo() }}
-                  className="w-full rounded-xl px-4 py-3 text-2xl font-bold font-mono text-right focus:outline-none transition-all"
-                  style={{ background: '#070b14', border: '1px solid #0ea5e9', color: '#f1f5f9' }}
+                  className="w-full rounded-xl px-4 py-4 text-5xl font-black font-mono text-right focus:outline-none transition-all border-2 text-gray-900 bg-gray-50"
+                  style={{ borderColor: cantidad ? '#2563eb' : '#e5e7eb' }}
                 />
-                <p className="text-xs mt-1 text-right" style={{ color: '#334155' }}>
-                  Unidad: {seleccionado.unidad_medida}
+                <p className="text-sm mt-1 text-right text-gray-500">
+                  Unidad: <strong>{seleccionado.unidad_medida}</strong>
                 </p>
               </div>
 
-              {/* Bodega (read only) + Ubicación */}
-              <div className="grid grid-cols-2 gap-3 mb-5">
+              <div className="grid grid-cols-2 gap-3 mb-6">
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-2" style={{ color: '#64748b' }}>Bodega</label>
-                  <div className="rounded-xl px-4 py-3 text-sm font-mono font-bold"
-                    style={{ background: '#070b14', border: '1px solid #1a2640', color: '#0ea5e9' }}>
+                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">Bodega</label>
+                  <div className="rounded-xl px-4 py-3 text-2xl font-black font-mono bg-blue-50 text-blue-800 border-2 border-blue-200 text-center">
                     {seleccionado.bodega}
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs font-bold uppercase tracking-wider block mb-2" style={{ color: '#64748b' }}>
-                    <MapPin size={10} className="inline mr-1" />Ubicación
-                    <span className="ml-1 text-gray-600 normal-case font-normal">(opc.)</span>
+                  <label className="text-sm font-black text-gray-700 uppercase tracking-wide block mb-2">
+                    <MapPin size={12} className="inline mr-1" />Ubicación
+                    <span className="ml-1 text-gray-400 normal-case font-normal text-xs">(opcional)</span>
                   </label>
                   <input
                     type="text" placeholder="Estante, rack..."
                     value={ubicacion}
                     onChange={e => setUbicacion(e.target.value)}
-                    className="w-full rounded-xl px-4 py-3 text-sm focus:outline-none transition-all"
-                    style={{ background: '#070b14', border: '1px solid #1a2640', color: '#f1f5f9' }}
+                    className="w-full rounded-xl px-4 py-3 text-base focus:outline-none transition-all border-2 border-gray-200 text-gray-900 bg-gray-50"
+                    onFocus={e => { e.target.style.borderColor = '#d97706' }}
+                    onBlur={e => { e.target.style.borderColor = '#e5e7eb' }}
                   />
                 </div>
               </div>
 
-              {/* Botones */}
               <div className="flex gap-3">
                 <button onClick={cancelar}
-                  className="flex-1 py-3 rounded-xl text-sm font-bold transition-all hover:brightness-110"
-                  style={{ background: '#070b14', border: '1px solid #1a2640', color: '#475569' }}>
+                  className="flex-1 py-3.5 rounded-xl text-sm font-bold border-2 border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
                   Cancelar
                 </button>
                 <button onClick={guardarConteo}
                   disabled={guardando || cantidad === ''}
-                  className="flex-1 py-3 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-40"
-                  style={{ background: 'linear-gradient(135deg,#0c4a6e,#0369a1)', border: '1px solid #0ea5e9', color: 'white' }}>
-                  {guardando ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
+                  className="flex-1 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-40 text-white"
+                  style={{ background: 'linear-gradient(135deg,#1d4ed8,#2563eb)' }}>
+                  {guardando ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                   {guardando ? 'Guardando...' : 'Registrar conteo'}
                 </button>
               </div>
@@ -267,63 +236,59 @@ export default function InventarioPage() {
 
         {/* Búsqueda */}
         <div className="mb-6">
-          <p className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: '#0ea5e9' }}>
+          <p className="text-xs font-black uppercase tracking-widest mb-3 text-blue-700">
             Buscar producto para contar
           </p>
           <div className="relative">
-            <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2" style={{ color: '#334155' }} />
-            {buscando && <Loader2 size={14} className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin" style={{ color: '#0ea5e9' }} />}
+            <Search size={22} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+            {buscando && <Loader2 size={18} className="absolute right-4 top-1/2 -translate-y-1/2 animate-spin text-blue-500" />}
             <input
               type="text"
               placeholder="Código o nombre del producto..."
               value={busqueda}
               onChange={e => setBusqueda(e.target.value)}
-              className="w-full rounded-2xl pl-11 pr-11 py-4 text-sm focus:outline-none transition-all"
-              style={{ background: '#0d1525', border: '1px solid #1a2640', color: '#f1f5f9', fontSize: '1rem' }}
-              onFocus={e => { e.target.style.borderColor = '#0ea5e9' }}
-              onBlur={e => { e.target.style.borderColor = busqueda ? '#0ea5e9' : '#1a2640' }}
+              className="w-full rounded-2xl pl-13 pr-12 py-5 text-xl font-semibold focus:outline-none transition-all border-2 text-gray-900 bg-white shadow-sm"
+              style={{ paddingLeft: '3rem', borderColor: busqueda ? '#2563eb' : '#e5e7eb' }}
             />
             {busqueda && (
               <button onClick={() => { setBusqueda(''); setResultados([]) }}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-600 hover:text-white transition-colors">
-                <X size={14} />
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-700 transition-colors">
+                <X size={18} />
               </button>
             )}
           </div>
 
-          {/* Resultados de búsqueda */}
           {resultados.length > 0 && (
-            <div className="mt-2 rounded-2xl overflow-hidden" style={{ border: '1px solid #1a2640' }}>
+            <div className="mt-2 bg-white rounded-2xl overflow-hidden shadow-lg border border-gray-200">
               {resultados.map((p, i) => {
-                const cat = CAT_STYLE[p.categoria] ?? { bg: 'rgba(100,116,139,0.1)', color: '#64748b', label: '??' }
+                const cat = CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }
                 const yaContado = conteosHoy.some(c => c.producto_id === p.id)
                 return (
                   <button
                     key={p.id}
                     onClick={() => seleccionar(p)}
-                    className="w-full px-4 py-3 flex items-center gap-3 transition-all hover:brightness-125 text-left"
-                    style={{ background: i % 2 === 0 ? '#0d1525' : '#070b14', borderBottom: i < resultados.length - 1 ? '1px solid #0f1e2e' : 'none' }}>
-                    <div className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center"
+                    className="w-full px-5 py-4 flex items-center gap-4 hover:bg-blue-50 transition-all text-left"
+                    style={{ borderBottom: i < resultados.length - 1 ? '1px solid #f3f4f6' : 'none' }}>
+                    <div className="flex-shrink-0 w-14 h-14 rounded-xl flex items-center justify-center"
                       style={{ background: cat.bg }}>
-                      <span className="text-xs font-black" style={{ color: cat.color }}>{cat.label}</span>
+                      <span className="text-base font-black" style={{ color: cat.color }}>{cat.label}</span>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <p className="text-sm font-semibold text-white truncate">{p.nombre}</p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="text-lg font-black text-gray-900">{p.nombre}</p>
                         {yaContado && (
-                          <span className="flex-shrink-0 text-xs font-bold px-1.5 py-0.5 rounded"
-                            style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981' }}>✓</span>
+                          <span className="text-xs font-bold px-2 py-0.5 rounded-lg bg-green-100 text-green-700">✓ Contado</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <span className="text-xs font-mono" style={{ color: '#475569' }}>{p.codigo}</span>
-                        <span className="text-xs" style={{ color: '#334155' }}>·</span>
-                        <span className="text-xs" style={{ color: '#0ea5e9' }}>BOD {p.bodega}</span>
-                        <span className="text-xs" style={{ color: '#334155' }}>·</span>
-                        <span className="text-xs" style={{ color: '#475569' }}>{p.unidad_medida}</span>
+                      <div className="flex items-center gap-3 mt-1">
+                        <span className="text-sm font-mono text-gray-500">{p.codigo}</span>
+                        <span className="text-base font-black text-blue-700">BOD {p.bodega}</span>
+                        <span className="text-sm text-gray-500">{p.unidad_medida}</span>
                       </div>
                     </div>
-                    <span className="flex-shrink-0 text-xs" style={{ color: '#1a2640' }}>→</span>
+                    <div className="flex-shrink-0 w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center">
+                      <ArrowLeft size={16} className="text-blue-600 rotate-180" />
+                    </div>
                   </button>
                 )
               })}
@@ -331,19 +296,17 @@ export default function InventarioPage() {
           )}
 
           {busqueda && !buscando && resultados.length === 0 && (
-            <div className="mt-2 rounded-2xl px-4 py-5 text-center" style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
-              <p className="text-sm" style={{ color: '#334155' }}>Sin resultados para "{busqueda}"</p>
+            <div className="mt-2 bg-white rounded-2xl px-5 py-6 text-center border border-gray-200">
+              <p className="text-base text-gray-500">Sin resultados para <strong>"{busqueda}"</strong></p>
             </div>
           )}
         </div>
 
-        {/* Instrucción si no hay búsqueda */}
         {!busqueda && resultados.length === 0 && conteosHoy.length === 0 && !cargandoHoy && (
-          <div className="text-center py-16 rounded-2xl mb-6"
-            style={{ background: 'rgba(14,165,233,0.03)', border: '1px dashed #1a2640' }}>
-            <ScanLine size={40} className="mx-auto mb-4" style={{ color: '#1a2640' }} />
-            <p className="font-bold" style={{ color: '#334155' }}>Busca un producto para comenzar</p>
-            <p className="text-xs mt-2" style={{ color: '#1e293b' }}>El conteo es a ciegas — no se muestra el stock del sistema</p>
+          <div className="text-center py-16 rounded-2xl mb-6 bg-white border-2 border-dashed border-gray-200">
+            <ScanLine size={56} className="mx-auto mb-4 text-gray-300" />
+            <p className="text-xl font-bold text-gray-500">Busca un producto para comenzar</p>
+            <p className="text-sm mt-2 text-gray-400">El conteo es a ciegas — no se muestra el stock del sistema</p>
           </div>
         )}
 
@@ -351,42 +314,43 @@ export default function InventarioPage() {
         {(conteosHoy.length > 0 || cargandoHoy) && (
           <div>
             <div className="flex items-center gap-2 mb-3">
-              <ClipboardList size={14} style={{ color: '#10b981' }} />
-              <p className="text-xs font-bold uppercase tracking-widest" style={{ color: '#10b981' }}>
+              <ClipboardList size={20} className="text-green-600" />
+              <p className="text-sm font-black uppercase tracking-widest text-green-700">
                 Contados hoy — {conteosHoy.length} ítem{conteosHoy.length !== 1 ? 's' : ''}
               </p>
             </div>
             {cargandoHoy ? (
               <div className="flex justify-center py-8">
-                <Loader2 size={20} className="animate-spin" style={{ color: '#0ea5e9' }} />
+                <Loader2 size={24} className="animate-spin text-blue-500" />
               </div>
             ) : (
-              <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #1a2640' }}>
+              <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 shadow-sm">
                 {conteosHoy.map((c, i) => {
                   const p = c.almacen_productos
-                  const cat = p ? (CAT_STYLE[p.categoria] ?? { bg: 'rgba(100,116,139,0.1)', color: '#64748b', label: '??' }) : null
+                  const cat = p ? (CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }) : null
                   return (
                     <div key={`${c.producto_id}-${i}`}
-                      className="px-4 py-3 flex items-center gap-3"
-                      style={{ background: i % 2 === 0 ? '#0d1525' : '#070b14', borderBottom: i < conteosHoy.length - 1 ? '1px solid #0f1e2e' : 'none' }}>
-                      <div className="flex-shrink-0 w-7 h-7 rounded-lg flex items-center justify-center"
-                        style={{ background: cat?.bg ?? 'rgba(100,116,139,0.1)' }}>
-                        <span className="text-xs font-black" style={{ color: cat?.color ?? '#64748b' }}>{cat?.label ?? '?'}</span>
+                      className="px-5 py-4 flex items-center gap-4"
+                      style={{ borderBottom: i < conteosHoy.length - 1 ? '1px solid #f9fafb' : 'none', background: i % 2 === 0 ? 'white' : '#fafafa' }}>
+                      <div className="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center"
+                        style={{ background: cat?.bg ?? '#f3f4f6' }}>
+                        <span className="text-sm font-black" style={{ color: cat?.color ?? '#6b7280' }}>{cat?.label ?? '?'}</span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-white truncate">{p?.nombre ?? c.producto_id}</p>
-                        <div className="flex items-center gap-2 mt-0.5">
+                        <p className="text-lg font-black text-gray-900 truncate">{p?.nombre ?? c.producto_id}</p>
+                        <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                          {p?.bodega && <span className="text-base font-black text-blue-700">BOD {p.bodega}</span>}
                           {c.observacion && (
-                            <span className="text-xs" style={{ color: '#334155' }}>
-                              <MapPin size={9} className="inline mr-0.5" />{c.observacion}
+                            <span className="text-sm text-gray-600 font-semibold">
+                              <MapPin size={12} className="inline mr-1" />{c.observacion}
                             </span>
                           )}
-                          <span className="text-xs" style={{ color: '#1e293b' }}>{c.contado_por_nombre ?? ''}</span>
+                          {c.contado_por_nombre && <span className="text-sm text-gray-400">{c.contado_por_nombre}</span>}
                         </div>
                       </div>
                       <div className="text-right flex-shrink-0">
-                        <span className="text-lg font-black font-mono" style={{ color: '#10b981' }}>{c.conteo_fisico}</span>
-                        <span className="text-xs ml-1" style={{ color: '#334155' }}>{p?.unidad_medida ?? ''}</span>
+                        <span className="text-4xl font-black text-green-600">{c.conteo_fisico}</span>
+                        <span className="text-sm ml-1 text-gray-500">{p?.unidad_medida ?? ''}</span>
                       </div>
                     </div>
                   )

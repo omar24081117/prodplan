@@ -19,10 +19,10 @@ const SESSION_KEY = 'almacen_usuario'
 const CAT_LABEL: Record<string, string> = {
   materia_prima: 'Materias Primas', material_empaque: 'Material de Empaque', producto_terminado: 'Manufacturados',
 }
-const CAT_STYLE: Record<string, { color: string; label: string }> = {
-  materia_prima:      { color: '#10b981', label: 'MP' },
-  material_empaque:   { color: '#0ea5e9', label: 'ME' },
-  producto_terminado: { color: '#f59e0b', label: 'MF' },
+const CAT_STYLE: Record<string, { bg: string; color: string; label: string }> = {
+  materia_prima:      { bg: '#dcfce7', color: '#15803d', label: 'MP' },
+  material_empaque:   { bg: '#dbeafe', color: '#1d4ed8', label: 'ME' },
+  producto_terminado: { bg: '#fef9c3', color: '#a16207', label: 'MF' },
 }
 function fmtCOP(v: number) {
   return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v)
@@ -43,7 +43,6 @@ export default function InformePage() {
   const [descargando, setDescargando] = useState(false)
   const [cargado,     setCargado]     = useState(false)
 
-  // Filtros
   const [filtroEstado,  setFiltroEstado]  = useState<'todos' | 'con_dif' | 'no_contado' | 'ok'>('todos')
   const [filtroCat,     setFiltroCat]     = useState('todas')
   const [filtroBodega,  setFiltroBodega]  = useState('todas')
@@ -55,26 +54,25 @@ export default function InformePage() {
   }, [])
 
   if (checking) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#070b14' }}>
-      <Loader2 size={28} className="animate-spin" style={{ color: '#f59e0b' }} />
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <Loader2 size={32} className="animate-spin text-amber-500" />
     </div>
   )
   if (!usuario) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#070b14' }}>
-      <button onClick={() => router.push('/almacen')} className="text-sm underline" style={{ color: '#f59e0b' }}>Ir al inicio</button>
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <button onClick={() => router.push('/almacen')} className="text-sm font-semibold text-amber-600 underline">Ir al inicio</button>
     </div>
   )
 
-  // Gate de roles
   if (!usuario.is_privileged) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4" style={{ background: '#070b14' }}>
-      <div className="p-4 rounded-2xl" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)' }}>
-        <Shield size={32} className="text-red-400" />
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-gray-50">
+      <div className="p-5 rounded-2xl bg-red-50 border border-red-200">
+        <Shield size={36} className="text-red-500" />
       </div>
-      <p className="text-white font-bold">Acceso restringido</p>
-      <p className="text-sm" style={{ color: '#64748b' }}>Solo Director, Gerencia y Almacenista pueden ver este informe</p>
+      <p className="text-xl font-black text-gray-900">Acceso restringido</p>
+      <p className="text-sm text-gray-500">Solo Director, Gerencia y Almacenista pueden ver este informe</p>
       <button onClick={() => router.push('/almacen')}
-        className="text-sm underline mt-2" style={{ color: '#f59e0b' }}>Volver al inicio</button>
+        className="text-sm font-bold underline mt-2 text-amber-600">Volver al inicio</button>
     </div>
   )
 
@@ -104,7 +102,7 @@ export default function InformePage() {
     finally { setDescargando(false) }
   }
 
-  const bodegas   = [...new Set(productos.map(p => p.bodega))].sort()
+  const bodegas    = [...new Set(productos.map(p => p.bodega))].sort()
   const categorias = [...new Set(productos.map(p => p.categoria))].sort()
 
   const filtrados = productos.filter(p => {
@@ -121,78 +119,78 @@ export default function InformePage() {
   const valorFiltrado = filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0)
 
   return (
-    <main className="min-h-screen" style={{ background: '#070b14' }}>
-      <div className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: 'linear-gradient(rgba(16,185,129,0.015) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.015) 1px, transparent 1px)',
-          backgroundSize: '48px 48px'
-        }} />
+    <main className="min-h-screen bg-gray-50">
 
       {/* Header */}
-      <header className="sticky top-0 z-20 px-6 py-4 flex items-center justify-between"
-        style={{ background: 'rgba(7,11,20,0.97)', borderBottom: '1px solid #0f1e2e', backdropFilter: 'blur(12px)' }}>
+      <header className="sticky top-0 z-20 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button onClick={() => router.push('/almacen')}
-            className="p-2 rounded-lg hover:bg-white/5 transition-all" style={{ color: '#64748b' }}>
-            <ArrowLeft size={18} />
+            className="p-2 rounded-lg hover:bg-gray-100 transition-all text-gray-500">
+            <ArrowLeft size={20} />
           </button>
-          <div className="w-px h-5" style={{ background: '#1a2640' }} />
-          <div className="p-1.5 rounded-lg" style={{ background: 'rgba(16,185,129,0.1)' }}>
-            <BarChart3 size={16} style={{ color: '#10b981' }} />
+          <div className="w-px h-6 bg-gray-200" />
+          <div className="p-2 rounded-xl bg-green-50">
+            <BarChart3 size={20} className="text-green-700" />
           </div>
           <div>
-            <p className="text-white font-bold text-sm">Informe de Inventario Físico</p>
-            <p className="text-xs" style={{ color: '#475569' }}>Diferencias sistema vs conteo físico</p>
+            <p className="font-black text-gray-900 text-base">Informe de Inventario Físico</p>
+            <p className="text-xs text-gray-500">Diferencias sistema vs conteo físico</p>
           </div>
         </div>
         {cargado && (
           <button onClick={exportar} disabled={descargando}
-            className="flex items-center gap-2 text-xs font-bold px-4 py-2 rounded-lg transition-all hover:brightness-110 disabled:opacity-50"
-            style={{ background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', color: '#10b981' }}>
-            {descargando ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+            className="flex items-center gap-2 text-sm font-bold px-5 py-2.5 rounded-xl transition-all hover:brightness-110 disabled:opacity-50 bg-green-600 text-white shadow-sm">
+            {descargando ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
             Exportar Excel
           </button>
         )}
       </header>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 py-5 pb-16">
+      <div className="max-w-7xl mx-auto px-4 py-5 pb-16">
 
         {/* Filtros de rango */}
-        <div className="rounded-2xl p-4 mb-5 flex flex-wrap items-end gap-3"
-          style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
+        <div className="bg-white rounded-2xl p-5 mb-5 flex flex-wrap items-end gap-4 border border-gray-200 shadow-sm">
           <div>
-            <label className="text-xs font-bold uppercase tracking-wider block mb-1.5" style={{ color: '#475569' }}>Desde</label>
+            <label className="text-sm font-bold text-gray-700 block mb-1.5">Desde</label>
             <input type="date" value={desde} onChange={e => setDesde(e.target.value)}
-              className="rounded-lg px-3 py-2 text-sm font-mono focus:outline-none"
-              style={{ background: '#070b14', border: '1px solid #1a2640', color: '#f1f5f9' }} />
+              className="rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none border-2 border-gray-200 text-gray-900 bg-gray-50"
+              onFocus={e => { e.target.style.borderColor = '#16a34a' }}
+              onBlur={e => { e.target.style.borderColor = '#e5e7eb' }} />
           </div>
           <div>
-            <label className="text-xs font-bold uppercase tracking-wider block mb-1.5" style={{ color: '#475569' }}>Hasta</label>
+            <label className="text-sm font-bold text-gray-700 block mb-1.5">Hasta</label>
             <input type="date" value={hasta} onChange={e => setHasta(e.target.value)}
-              className="rounded-lg px-3 py-2 text-sm font-mono focus:outline-none"
-              style={{ background: '#070b14', border: '1px solid #1a2640', color: '#f1f5f9' }} />
+              className="rounded-xl px-4 py-2.5 text-sm font-mono focus:outline-none border-2 border-gray-200 text-gray-900 bg-gray-50"
+              onFocus={e => { e.target.style.borderColor = '#16a34a' }}
+              onBlur={e => { e.target.style.borderColor = '#e5e7eb' }} />
           </div>
           <button onClick={cargar} disabled={loading}
-            className="px-6 py-2 rounded-lg text-sm font-bold transition-all hover:brightness-110 disabled:opacity-40 flex items-center gap-2"
-            style={{ background: 'linear-gradient(135deg,#064e3b,#065f46)', border: '1px solid #10b981', color: 'white' }}>
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <BarChart3 size={14} />}
+            className="px-7 py-2.5 rounded-xl text-sm font-black transition-all hover:brightness-110 disabled:opacity-40 flex items-center gap-2 bg-green-600 text-white shadow-sm">
+            {loading ? <Loader2 size={16} className="animate-spin" /> : <BarChart3 size={16} />}
             {loading ? 'Cargando...' : 'Generar informe'}
           </button>
         </div>
 
         {/* Tiles de resumen */}
         {totales && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5">
             {[
-              { label: 'Total productos', value: totales.total,      color: '#94a3b8', sub: 'ítems en sistema' },
-              { label: 'Contados',        value: totales.contados,   color: '#10b981', sub: 'ítems verificados' },
-              { label: 'No contados',     value: totales.noContados, color: '#f59e0b', sub: 'pendientes de contar' },
-              { label: 'Valor ajuste',    value: fmtCOP(totales.totalAjuste), color: totales.totalAjuste < 0 ? '#ef4444' : '#10b981', sub: 'ajuste total ($)' },
+              { label: 'Total productos', value: totales.total,      color: '#1e40af', bg: '#eff6ff', border: '#bfdbfe', sub: 'ítems en sistema' },
+              { label: 'Contados',        value: totales.contados,   color: '#15803d', bg: '#f0fdf4', border: '#bbf7d0', sub: 'ítems verificados' },
+              { label: 'No contados',     value: totales.noContados, color: '#b45309', bg: '#fffbeb', border: '#fde68a', sub: 'pendientes' },
+              {
+                label: 'Valor ajuste', value: fmtCOP(totales.totalAjuste),
+                color: totales.totalAjuste < 0 ? '#dc2626' : '#15803d',
+                bg: totales.totalAjuste < 0 ? '#fef2f2' : '#f0fdf4',
+                border: totales.totalAjuste < 0 ? '#fecaca' : '#bbf7d0',
+                sub: 'ajuste total ($)'
+              },
             ].map(t => (
-              <div key={t.label} className="rounded-xl p-4" style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
-                <p className="text-xs uppercase tracking-wider mb-1" style={{ color: '#334155' }}>{t.label}</p>
-                <p className="text-xl font-black" style={{ color: t.color }}>{t.value}</p>
-                <p className="text-xs mt-1" style={{ color: '#1e293b' }}>{t.sub}</p>
+              <div key={t.label} className="rounded-2xl p-5 shadow-sm border"
+                style={{ background: t.bg, borderColor: t.border }}>
+                <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-2">{t.label}</p>
+                <p className="text-2xl font-black" style={{ color: t.color }}>{t.value}</p>
+                <p className="text-xs mt-1 text-gray-400">{t.sub}</p>
               </div>
             ))}
           </div>
@@ -200,20 +198,17 @@ export default function InformePage() {
 
         {/* Filtros de tabla */}
         {cargado && (
-          <div className="rounded-2xl p-4 mb-4 flex flex-wrap gap-3 items-center"
-            style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
-
-            {/* Búsqueda */}
+          <div className="bg-white rounded-2xl p-4 mb-4 flex flex-wrap gap-3 items-center border border-gray-200 shadow-sm">
             <div className="relative flex-1 min-w-[180px]">
-              <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: '#334155' }} />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input type="text" placeholder="Buscar producto..." value={busqueda}
                 onChange={e => setBusqueda(e.target.value)}
-                className="w-full rounded-lg pl-8 pr-3 py-2 text-xs focus:outline-none"
-                style={{ background: '#070b14', border: '1px solid #1a2640', color: '#f1f5f9' }} />
+                className="w-full rounded-xl pl-9 pr-3 py-2.5 text-sm focus:outline-none border-2 border-gray-200 text-gray-900 bg-gray-50"
+                onFocus={e => { e.target.style.borderColor = '#16a34a' }}
+                onBlur={e => { e.target.style.borderColor = '#e5e7eb' }} />
             </div>
 
-            {/* Estado */}
-            <div className="flex gap-1.5 flex-wrap">
+            <div className="flex gap-2 flex-wrap">
               {([
                 ['todos',      'Todos'],
                 ['no_contado', 'No contados'],
@@ -221,59 +216,54 @@ export default function InformePage() {
                 ['ok',         'Sin diferencia'],
               ] as const).map(([v, l]) => (
                 <button key={v} onClick={() => setFiltroEstado(v)}
-                  className="text-xs px-3 py-1.5 rounded-lg font-bold transition-all"
+                  className="text-sm px-4 py-2 rounded-xl font-bold transition-all border-2"
                   style={{
-                    background: filtroEstado === v ? '#10b981' : '#070b14',
-                    border: `1px solid ${filtroEstado === v ? '#10b981' : '#1a2640'}`,
-                    color: filtroEstado === v ? 'white' : '#475569',
+                    background: filtroEstado === v ? '#16a34a' : 'white',
+                    borderColor: filtroEstado === v ? '#16a34a' : '#e5e7eb',
+                    color: filtroEstado === v ? 'white' : '#6b7280',
                   }}>{l}</button>
               ))}
             </div>
 
-            {/* Categoría */}
             <select value={filtroCat} onChange={e => setFiltroCat(e.target.value)}
-              className="rounded-lg px-3 py-2 text-xs focus:outline-none"
-              style={{ background: '#070b14', border: '1px solid #1a2640', color: '#94a3b8' }}>
+              className="rounded-xl px-4 py-2.5 text-sm focus:outline-none border-2 border-gray-200 text-gray-700 bg-gray-50">
               <option value="todas">Todas las categorías</option>
               {categorias.map(c => <option key={c} value={c}>{CAT_LABEL[c] ?? c}</option>)}
             </select>
 
-            {/* Bodega */}
             <select value={filtroBodega} onChange={e => setFiltroBodega(e.target.value)}
-              className="rounded-lg px-3 py-2 text-xs focus:outline-none"
-              style={{ background: '#070b14', border: '1px solid #1a2640', color: '#94a3b8' }}>
+              className="rounded-xl px-4 py-2.5 text-sm focus:outline-none border-2 border-gray-200 text-gray-700 bg-gray-50">
               <option value="todas">Todas las bodegas</option>
               {bodegas.map(b => <option key={b} value={b}>Bodega {b}</option>)}
             </select>
 
-            <span className="text-xs" style={{ color: '#334155' }}>
-              {filtrados.length} resultados · Ajuste: <span style={{ color: valorFiltrado < 0 ? '#ef4444' : '#10b981' }}>{fmtCOP(valorFiltrado)}</span>
+            <span className="text-sm font-semibold text-gray-600">
+              {filtrados.length} resultados · Ajuste: <span className="font-black" style={{ color: valorFiltrado < 0 ? '#dc2626' : '#15803d' }}>{fmtCOP(valorFiltrado)}</span>
             </span>
           </div>
         )}
 
         {/* Tabla */}
         {!cargado && !loading && (
-          <div className="text-center py-24 rounded-2xl" style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
-            <BarChart3 size={48} className="mx-auto mb-4" strokeWidth={1} style={{ color: '#1a2640' }} />
-            <p className="font-bold" style={{ color: '#334155' }}>Selecciona un rango y genera el informe</p>
+          <div className="text-center py-24 rounded-2xl bg-white border border-gray-200">
+            <BarChart3 size={56} className="mx-auto mb-4 text-gray-200" strokeWidth={1} />
+            <p className="text-lg font-bold text-gray-500">Selecciona un rango y genera el informe</p>
           </div>
         )}
 
         {cargado && filtrados.length > 0 && (
-          <div className="rounded-2xl overflow-x-auto" style={{ border: '1px solid #1a2640' }}>
-            <table className="w-full text-xs min-w-[900px]">
+          <div className="bg-white rounded-2xl overflow-x-auto border border-gray-200 shadow-sm">
+            <table className="w-full text-sm min-w-[1000px]">
               <thead>
-                <tr style={{ background: '#0a1020', borderBottom: '2px solid #0f1e2e' }}>
+                <tr className="border-b-2 border-gray-100 bg-gray-50">
                   {['BOD','CAT','CÓDIGO','PRODUCTO','UM','STOCK SIST.','CONTEO FÍS.','DIFERENCIA','VALOR AJUSTE ($)','CONTADO POR','ESTADO'].map(h => (
-                    <th key={h} className="px-3 py-3 text-left font-black uppercase tracking-wider whitespace-nowrap"
-                      style={{ color: '#334155' }}>{h}</th>
+                    <th key={h} className="px-4 py-4 text-left text-xs font-black uppercase tracking-wider text-gray-500 whitespace-nowrap">{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {filtrados.map((p, i) => {
-                  const cat     = CAT_STYLE[p.categoria] ?? { color: '#64748b', label: '??' }
+                  const cat     = CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }
                   const noCount = p.conteo_fisico === null
                   const positivo = !noCount && (p.diferencia ?? 0) > 0
                   const negativo = !noCount && (p.diferencia ?? 0) < 0
@@ -281,84 +271,83 @@ export default function InformePage() {
 
                   return (
                     <tr key={p.id}
-                      style={{ background: i % 2 === 0 ? '#0d1525' : '#070b14', borderBottom: '1px solid #0f1e2e' }}
-                      className="hover:bg-white/[0.02] transition-colors">
+                      className="border-b border-gray-50 hover:bg-gray-50 transition-colors"
+                      style={{ background: i % 2 === 0 ? 'white' : '#fafafa' }}>
                       {/* BOD */}
-                      <td className="px-3 py-2.5">
-                        <span className="font-black px-2 py-0.5 rounded font-mono"
-                          style={{ background: 'rgba(14,165,233,0.1)', color: '#0ea5e9', border: '1px solid rgba(14,165,233,0.2)' }}>
+                      <td className="px-4 py-3">
+                        <span className="text-base font-black px-3 py-1 rounded-lg bg-blue-100 text-blue-800">
                           {p.bodega}
                         </span>
                       </td>
                       {/* CAT */}
-                      <td className="px-3 py-2.5">
-                        <span className="font-black px-1.5 py-0.5 rounded"
-                          style={{ background: `${cat.color}20`, color: cat.color }}>
+                      <td className="px-4 py-3">
+                        <span className="text-sm font-black px-2 py-0.5 rounded-lg"
+                          style={{ background: cat.bg, color: cat.color }}>
                           {cat.label}
                         </span>
                       </td>
                       {/* CÓDIGO */}
-                      <td className="px-3 py-2.5 font-mono" style={{ color: '#475569' }}>{p.codigo}</td>
+                      <td className="px-4 py-3 font-mono text-sm text-gray-500">{p.codigo}</td>
                       {/* PRODUCTO */}
-                      <td className="px-3 py-2.5 max-w-[220px]">
-                        <span className="font-semibold text-white line-clamp-2">{p.nombre}</span>
-                        {p.ubicacion && <span className="block text-xs mt-0.5" style={{ color: '#334155' }}>📍 {p.ubicacion}</span>}
+                      <td className="px-4 py-3 max-w-[240px]">
+                        <span className="text-base font-bold text-gray-900 leading-tight block">{p.nombre}</span>
+                        {p.ubicacion && <span className="text-xs text-gray-400 mt-0.5 block">📍 {p.ubicacion}</span>}
                       </td>
                       {/* UM */}
-                      <td className="px-3 py-2.5 font-mono" style={{ color: '#334155' }}>{p.unidad_medida}</td>
+                      <td className="px-4 py-3 font-mono text-sm text-gray-500">{p.unidad_medida}</td>
                       {/* STOCK SISTEMA */}
-                      <td className="px-3 py-2.5">
-                        <span className="font-bold font-mono" style={{ color: '#94a3b8' }}>{p.stock_sistema}</span>
+                      <td className="px-4 py-3">
+                        <span className="text-base font-bold font-mono text-gray-700">{p.stock_sistema}</span>
                       </td>
                       {/* CONTEO FÍSICO */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-4 py-3">
                         {noCount
-                          ? <span className="text-xs px-2 py-0.5 rounded font-bold" style={{ background: 'rgba(245,158,11,0.1)', color: '#f59e0b' }}>Pendiente</span>
-                          : <span className="font-bold font-mono" style={{ color: '#f1f5f9' }}>{p.conteo_fisico}</span>
+                          ? <span className="text-sm px-3 py-1 rounded-lg font-bold bg-amber-100 text-amber-700">Pendiente</span>
+                          : <span className="text-base font-bold font-mono text-gray-900">{p.conteo_fisico}</span>
                         }
                       </td>
                       {/* DIFERENCIA */}
-                      <td className="px-3 py-2.5">
-                        {noCount ? <span style={{ color: '#1a2640' }}>—</span> : (
-                          <div className="flex items-center gap-1">
-                            {positivo && <TrendingUp size={12} style={{ color: '#10b981' }} />}
-                            {negativo && <TrendingDown size={12} style={{ color: '#ef4444' }} />}
-                            {igual    && <Minus size={12} style={{ color: '#475569' }} />}
-                            <span className="font-black font-mono"
-                              style={{ color: positivo ? '#10b981' : negativo ? '#ef4444' : '#475569' }}>
+                      <td className="px-4 py-3">
+                        {noCount ? <span className="text-gray-300">—</span> : (
+                          <div className="flex items-center gap-1.5">
+                            {positivo && <TrendingUp size={14} className="text-green-600" />}
+                            {negativo && <TrendingDown size={14} className="text-red-600" />}
+                            {igual    && <Minus size={14} className="text-gray-400" />}
+                            <span className="text-base font-black font-mono"
+                              style={{ color: positivo ? '#16a34a' : negativo ? '#dc2626' : '#6b7280' }}>
                               {(p.diferencia ?? 0) > 0 ? '+' : ''}{p.diferencia}
                             </span>
                           </div>
                         )}
                       </td>
                       {/* VALOR AJUSTE */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-4 py-3">
                         {p.valor_diferencia !== null && p.valor_diferencia !== 0
-                          ? <span className="font-bold font-mono"
-                              style={{ color: (p.valor_diferencia ?? 0) < 0 ? '#ef4444' : '#10b981' }}>
+                          ? <span className="text-sm font-black font-mono"
+                              style={{ color: (p.valor_diferencia ?? 0) < 0 ? '#dc2626' : '#16a34a' }}>
                               {fmtCOP(p.valor_diferencia ?? 0)}
                             </span>
-                          : <span style={{ color: '#1a2640' }}>—</span>
+                          : <span className="text-gray-300">—</span>
                         }
                       </td>
                       {/* CONTADO POR */}
-                      <td className="px-3 py-2.5" style={{ color: '#334155' }}>
+                      <td className="px-4 py-3 text-sm text-gray-600">
                         {p.contado_por ? (
                           <div>
-                            <span>{p.contado_por}</span>
-                            {p.fecha_conteo && <span className="block text-xs" style={{ color: '#1e293b' }}>{p.fecha_conteo}</span>}
+                            <span className="font-semibold">{p.contado_por}</span>
+                            {p.fecha_conteo && <span className="block text-xs text-gray-400">{p.fecha_conteo}</span>}
                           </div>
-                        ) : '—'}
+                        ) : <span className="text-gray-300">—</span>}
                       </td>
                       {/* ESTADO */}
-                      <td className="px-3 py-2.5">
+                      <td className="px-4 py-3">
                         {noCount
-                          ? <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ background: 'rgba(245,158,11,0.1)', color: '#f59e0b', border: '1px solid rgba(245,158,11,0.2)' }}>NO CONTADO</span>
+                          ? <span className="px-3 py-1 rounded-lg text-sm font-black bg-amber-100 text-amber-700">NO CONTADO</span>
                           : igual
-                          ? <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ background: 'rgba(71,85,105,0.2)', color: '#475569' }}>OK</span>
+                          ? <span className="px-3 py-1 rounded-lg text-sm font-black bg-gray-100 text-gray-600">OK</span>
                           : positivo
-                          ? <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ background: 'rgba(16,185,129,0.1)', color: '#10b981', border: '1px solid rgba(16,185,129,0.2)' }}>SOBRANTE</span>
-                          : <span className="px-2 py-0.5 rounded text-xs font-bold" style={{ background: 'rgba(239,68,68,0.1)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.2)' }}>FALTANTE</span>
+                          ? <span className="px-3 py-1 rounded-lg text-sm font-black bg-green-100 text-green-700">SOBRANTE</span>
+                          : <span className="px-3 py-1 rounded-lg text-sm font-black bg-red-100 text-red-700">FALTANTE</span>
                         }
                       </td>
                     </tr>
@@ -370,8 +359,8 @@ export default function InformePage() {
         )}
 
         {cargado && filtrados.length === 0 && (
-          <div className="text-center py-16 rounded-2xl" style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
-            <p className="font-bold" style={{ color: '#334155' }}>Sin resultados con los filtros aplicados</p>
+          <div className="text-center py-16 rounded-2xl bg-white border border-gray-200">
+            <p className="text-lg font-bold text-gray-500">Sin resultados con los filtros aplicados</p>
           </div>
         )}
       </div>
