@@ -2,14 +2,18 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Upload, CheckCircle2, AlertTriangle, Loader2, FileSpreadsheet, ChevronRight } from 'lucide-react'
+import {
+  ArrowLeft, Upload, CheckCircle2, AlertTriangle, Loader2,
+  FileSpreadsheet, ChevronRight, RotateCcw, Trash2, X, Shield
+} from 'lucide-react'
 
-type Usuario = { cedula: string; nombre: string; rol: string }
+type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
 const SESSION_KEY = 'almacen_usuario'
 
 export default function CargaPage() {
-  const router    = useRouter()
-  const fileRef   = useRef<HTMLInputElement>(null)
+  const router   = useRouter()
+  const fileRef  = useRef<HTMLInputElement>(null)
+
   const [usuario,   setUsuario]   = useState<Usuario | null>(null)
   const [checking,  setChecking]  = useState(true)
   const [archivo,   setArchivo]   = useState<File | null>(null)
@@ -18,27 +22,45 @@ export default function CargaPage() {
   const [error,     setError]     = useState('')
   const [drag,      setDrag]      = useState(false)
 
+  // Reiniciar
+  const [stats,          setStats]          = useState<{ total_conteos: number; ultima_fecha: string | null; primera_fecha: string | null } | null>(null)
+  const [loadingStats,   setLoadingStats]   = useState(false)
+  const [modalReinicio,  setModalReinicio]  = useState(false)
+  const [reiniciando,    setReiniciando]    = useState(false)
+  const [reinicioOk,     setReinicioOk]     = useState(false)
+
   useEffect(() => {
     try { const s = localStorage.getItem(SESSION_KEY); if (s) setUsuario(JSON.parse(s)) } catch { /* noop */ }
     setChecking(false)
   }, [])
 
-  if (checking) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#070b14' }}>
-      <Loader2 size={28} className="animate-spin" style={{ color: '#f59e0b' }} />
-    </div>
-  )
+  async function cargarStats() {
+    setLoadingStats(true)
+    try {
+      const res  = await fetch('/api/almacen/reiniciar')
+      const data = await res.json()
+      setStats(data)
+    } catch { /* noop */ }
+    finally { setLoadingStats(false) }
+  }
 
-  if (!usuario) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: '#070b14' }}>
-      <div className="text-center">
-        <p className="mb-3" style={{ color: '#ef4444' }}>Sesión no válida</p>
-        <button onClick={() => router.push('/almacen')} className="text-sm underline" style={{ color: '#f59e0b' }}>
-          Ir al inicio de Almacén
-        </button>
-      </div>
-    </div>
-  )
+  async function abrirModal() {
+    await cargarStats()
+    setModalReinicio(true)
+  }
+
+  async function confirmarReinicio() {
+    setReiniciando(true)
+    try {
+      const res = await fetch('/api/almacen/reiniciar', { method: 'DELETE' })
+      if (res.ok) {
+        setReinicioOk(true)
+        setStats(prev => prev ? { ...prev, total_conteos: 0 } : null)
+        setTimeout(() => { setModalReinicio(false); setReinicioOk(false) }, 2000)
+      }
+    } catch { /* noop */ }
+    finally { setReiniciando(false) }
+  }
 
   async function cargar(e: React.FormEvent) {
     e.preventDefault()
@@ -62,62 +84,164 @@ export default function CargaPage() {
     }
   }
 
-  const cols = ['Referencia','Desc. item','Bodega','U.M.','Cant. existencia','Costo prom. uni.','Desc. tipo Inventario']
-  const sample = ['11101','ACEITE ESENCIAL BERGAMOTA','001','GR','2.972,00','$235,56','MATERIAS PRIMAS']
+  if (checking) return (
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <Loader2 size={28} className="animate-spin text-amber-500" />
+    </div>
+  )
+  if (!usuario) return (
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <button onClick={() => router.push('/almacen')} className="text-sm font-semibold text-amber-600 underline">
+        Ir al inicio
+      </button>
+    </div>
+  )
+
+  const cols   = ['Referencia','Desc. item','Bodega','U.M.','Cant. existencia','Costo prom. uni.']
+  const sample = ['11101','ACEITE ESENCIAL BERGAMOTA','001','GR','2.972,00','$235,56']
 
   return (
-    <main className="min-h-screen" style={{ background: '#070b14' }}>
+    <main className="min-h-screen bg-gray-50">
 
-      {/* Grid bg */}
-      <div className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: 'linear-gradient(rgba(245,158,11,0.02) 1px, transparent 1px), linear-gradient(90deg, rgba(245,158,11,0.02) 1px, transparent 1px)',
-          backgroundSize: '48px 48px'
-        }} />
+      {/* Modal confirmación reinicio */}
+      {modalReinicio && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4"
+          style={{ background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}>
+          <div className="w-full max-w-md bg-white rounded-2xl p-7 shadow-2xl border-2 border-red-200">
+
+            {reinicioOk ? (
+              <div className="text-center py-4">
+                <CheckCircle2 size={48} className="mx-auto mb-3 text-green-500" />
+                <p className="text-xl font-black text-gray-900">¡Reinicio completado!</p>
+                <p className="text-sm mt-2 text-gray-500">Los conteos fueron eliminados. Listo para nuevo inventario.</p>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center justify-between mb-5">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 rounded-xl bg-red-100">
+                      <Trash2 size={22} className="text-red-600" />
+                    </div>
+                    <p className="text-lg font-black text-gray-900">Reiniciar Inventario</p>
+                  </div>
+                  <button onClick={() => setModalReinicio(false)} className="text-gray-400 hover:text-gray-700">
+                    <X size={20} />
+                  </button>
+                </div>
+
+                {loadingStats ? (
+                  <div className="flex justify-center py-6">
+                    <Loader2 size={24} className="animate-spin text-gray-400" />
+                  </div>
+                ) : stats && (
+                  <div className="rounded-xl p-4 mb-5 bg-red-50 border border-red-200">
+                    <p className="text-sm font-bold text-red-800 mb-3">Se eliminarán permanentemente:</p>
+                    <div className="flex gap-6">
+                      <div>
+                        <p className="text-3xl font-black text-red-600">{stats.total_conteos.toLocaleString('es-CO')}</p>
+                        <p className="text-xs text-red-700 font-semibold">conteos registrados</p>
+                      </div>
+                      {stats.primera_fecha && stats.ultima_fecha && (
+                        <div className="flex-1">
+                          <p className="text-sm font-bold text-red-800">Período:</p>
+                          <p className="text-sm text-red-700">{stats.primera_fecha} → {stats.ultima_fecha}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="rounded-xl p-4 mb-5 bg-amber-50 border border-amber-200">
+                  <p className="text-sm font-bold text-amber-800 flex items-center gap-2">
+                    <Shield size={14} /> Los datos históricos siguen disponibles en el Informe por rango de fechas
+                  </p>
+                  <p className="text-xs text-amber-700 mt-1">
+                    Solo se eliminan los conteos. Los productos del sistema quedan intactos.
+                  </p>
+                </div>
+
+                <div className="flex gap-3">
+                  <button onClick={() => setModalReinicio(false)}
+                    className="flex-1 py-3.5 rounded-xl text-sm font-bold border-2 border-gray-200 text-gray-600 hover:bg-gray-50 transition-all">
+                    Cancelar
+                  </button>
+                  <button onClick={confirmarReinicio} disabled={reiniciando}
+                    className="flex-1 py-3.5 rounded-xl text-sm font-black flex items-center justify-center gap-2 transition-all bg-red-600 hover:bg-red-700 text-white disabled:opacity-50">
+                    {reiniciando ? <Loader2 size={16} className="animate-spin" /> : <Trash2 size={16} />}
+                    {reiniciando ? 'Eliminando...' : 'Sí, reiniciar todo'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Header */}
-      <header className="relative z-10 px-6 py-4 flex items-center gap-3"
-        style={{ borderBottom: '1px solid #0f1e2e', background: 'rgba(7,11,20,0.9)', backdropFilter: 'blur(12px)' }}>
-        <button onClick={() => router.push('/almacen')}
-          className="p-2 rounded-lg transition-all hover:bg-white/5" style={{ color: '#64748b' }}>
-          <ArrowLeft size={18} />
+      <header className="sticky top-0 z-30 bg-white border-b-2 border-amber-100 px-6 py-4 flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <button onClick={() => router.push('/almacen')}
+            className="p-2 rounded-lg hover:bg-gray-100 transition-all text-gray-500">
+            <ArrowLeft size={20} />
+          </button>
+          <div className="w-px h-6 bg-gray-200" />
+          <div className="p-2 rounded-xl bg-amber-50">
+            <Upload size={20} className="text-amber-600" />
+          </div>
+          <div>
+            <p className="font-black text-gray-900 text-base">Carga de Inventario</p>
+            <p className="text-xs text-gray-500">Importar productos desde Excel ERP · {usuario.nombre}</p>
+          </div>
+        </div>
+        {/* Botón reiniciar */}
+        <button onClick={abrirModal}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold border-2 border-red-200 text-red-600 hover:bg-red-50 transition-all">
+          <RotateCcw size={15} />
+          Reiniciar inventario
         </button>
-        <div className="w-px h-5" style={{ background: '#1a2640' }} />
-        <div className="p-1.5 rounded-lg" style={{ background: 'rgba(245,158,11,0.1)' }}>
-          <Upload size={16} style={{ color: '#f59e0b' }} />
-        </div>
-        <div>
-          <p className="text-white font-bold text-sm">Carga de Inventario</p>
-          <p className="text-xs" style={{ color: '#475569' }}>Importar desde Excel ERP</p>
-        </div>
       </header>
 
-      <div className="relative z-10 max-w-2xl mx-auto px-6 py-8 pb-16">
+      <div className="max-w-2xl mx-auto px-6 py-8 pb-16">
 
-        {/* Formato */}
-        <div className="rounded-2xl p-5 mb-6" style={{ background: '#0d1525', border: '1px solid #1a2640' }}>
-          <div className="flex items-center gap-2 mb-4">
-            <div className="w-1 h-5 rounded-full" style={{ background: '#f59e0b' }} />
-            <p className="text-sm font-bold uppercase tracking-wider" style={{ color: '#94a3b8' }}>
-              Formato esperado del archivo
+        {/* Banner reiniciar */}
+        <div className="rounded-2xl p-5 mb-6 bg-white border-2 border-red-100 flex items-start gap-4">
+          <div className="p-3 rounded-xl bg-red-50 flex-shrink-0">
+            <RotateCcw size={24} className="text-red-500" />
+          </div>
+          <div className="flex-1">
+            <p className="text-base font-black text-gray-900">¿Vas a iniciar un nuevo inventario?</p>
+            <p className="text-sm text-gray-600 mt-1">
+              Primero reinicia los conteos anteriores, luego sube el nuevo archivo Excel.
+              Los datos históricos quedan guardados y consultables en el Informe.
             </p>
           </div>
+          <button onClick={abrirModal}
+            className="flex-shrink-0 px-4 py-2 rounded-xl text-sm font-black bg-red-600 text-white hover:bg-red-700 transition-all">
+            Reiniciar
+          </button>
+        </div>
 
-          <div className="rounded-xl overflow-hidden mb-4" style={{ border: '1px solid #1a2640' }}>
+        {/* Formato esperado */}
+        <div className="rounded-2xl p-5 mb-6 bg-white border border-gray-200 shadow-sm">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-1 h-6 rounded-full bg-amber-500" />
+            <p className="text-base font-black text-gray-900 uppercase tracking-wide">Formato esperado del archivo</p>
+          </div>
+
+          <div className="rounded-xl overflow-hidden mb-4 border border-gray-200">
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full text-sm">
                 <thead>
-                  <tr style={{ background: '#0f1e2e' }}>
+                  <tr className="bg-amber-50">
                     {cols.map(h => (
-                      <th key={h} className="px-3 py-2 text-left font-bold whitespace-nowrap"
-                        style={{ color: '#f59e0b', borderBottom: '1px solid #1a2640' }}>{h}</th>
+                      <th key={h} className="px-4 py-3 text-left font-black whitespace-nowrap text-amber-800 border-b border-amber-100">{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  <tr style={{ background: '#070b14' }}>
+                  <tr className="bg-white">
                     {sample.map((v, i) => (
-                      <td key={i} className="px-3 py-2 whitespace-nowrap font-mono" style={{ color: '#64748b' }}>{v}</td>
+                      <td key={i} className="px-4 py-3 whitespace-nowrap font-mono text-gray-700">{v}</td>
                     ))}
                   </tr>
                 </tbody>
@@ -125,48 +249,47 @@ export default function CargaPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {[
-              ['✦', 'Mismo ítem en varias bodegas → existencias sumadas automáticamente'],
-              ['✦', 'Números colombianos ($2.500,00) convertidos correctamente'],
-              ['✦', 'MATERIAS PRIMAS · MATERIAL DE EMPAQUE · PRODUCTOS MANUFACTURADOS'],
-              ['✦', 'Mano de Obra y Ajustes en Costo se omiten automáticamente'],
-            ].map(([icon, text], i) => (
-              <div key={i} className="flex items-start gap-2 text-xs" style={{ color: '#475569' }}>
-                <span style={{ color: '#f59e0b', flexShrink: 0 }}>{icon}</span>
+              'Mismo ítem en varias bodegas → existencias sumadas automáticamente',
+              'Números colombianos ($2.500,00) convertidos correctamente',
+              'MATERIAS PRIMAS · MATERIAL DE EMPAQUE · PRODUCTOS MANUFACTURADOS',
+              'Mano de Obra y Ajustes en Costo se omiten automáticamente',
+            ].map((text, i) => (
+              <div key={i} className="flex items-start gap-2 text-sm text-gray-600">
+                <span className="text-amber-500 font-black flex-shrink-0">✦</span>
                 <span>{text}</span>
               </div>
             ))}
           </div>
         </div>
 
-        {/* Upload zone */}
+        {/* Zona de carga */}
         <form onSubmit={cargar} className="flex flex-col gap-4">
           <div
             onClick={() => fileRef.current?.click()}
             onDragOver={e => { e.preventDefault(); setDrag(true) }}
             onDragLeave={() => setDrag(false)}
             onDrop={onDrop}
-            className="rounded-2xl flex flex-col items-center justify-center gap-4 cursor-pointer transition-all"
+            className="rounded-2xl flex flex-col items-center justify-center gap-4 cursor-pointer transition-all bg-white"
             style={{
-              background: drag ? 'rgba(245,158,11,0.05)' : '#0d1525',
-              border: `2px dashed ${archivo ? '#f59e0b' : drag ? '#d97706' : '#1a2640'}`,
-              minHeight: '200px',
-              boxShadow: drag ? '0 0 30px rgba(245,158,11,0.1)' : 'none',
+              border: `2px dashed ${archivo ? '#d97706' : drag ? '#d97706' : '#e5e7eb'}`,
+              minHeight: '220px',
+              background: drag ? '#fffbeb' : archivo ? '#fffbeb' : 'white',
             }}>
-            <div className="p-4 rounded-2xl"
-              style={{ background: archivo ? 'rgba(245,158,11,0.1)' : '#070b14', border: `1px solid ${archivo ? 'rgba(245,158,11,0.3)' : '#1a2640'}` }}>
-              <FileSpreadsheet size={36} style={{ color: archivo ? '#f59e0b' : '#334155' }} />
+            <div className="p-5 rounded-2xl"
+              style={{ background: archivo ? 'rgba(217,119,6,0.1)' : '#f8fafc', border: `1px solid ${archivo ? 'rgba(217,119,6,0.3)' : '#e5e7eb'}` }}>
+              <FileSpreadsheet size={44} style={{ color: archivo ? '#d97706' : '#94a3b8' }} />
             </div>
             {archivo ? (
               <div className="text-center">
-                <p className="font-bold" style={{ color: '#f59e0b' }}>{archivo.name}</p>
-                <p className="text-xs mt-1" style={{ color: '#475569' }}>{(archivo.size / 1024).toFixed(1)} KB · listo para cargar</p>
+                <p className="text-lg font-black text-amber-700">{archivo.name}</p>
+                <p className="text-sm mt-1 text-gray-500">{(archivo.size / 1024).toFixed(1)} KB · listo para cargar</p>
               </div>
             ) : (
               <div className="text-center">
-                <p className="font-semibold" style={{ color: '#94a3b8' }}>Arrastra tu archivo aquí</p>
-                <p className="text-xs mt-1" style={{ color: '#334155' }}>o haz clic para seleccionar · .xlsx · .xls</p>
+                <p className="text-xl font-bold text-gray-700">Arrastra tu archivo aquí</p>
+                <p className="text-base mt-1 text-gray-400">o haz clic para seleccionar · .xlsx · .xls</p>
               </div>
             )}
             <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden"
@@ -174,44 +297,43 @@ export default function CargaPage() {
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 text-sm px-4 py-3 rounded-xl"
-              style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#fca5a5' }}>
-              <AlertTriangle size={14} className="flex-shrink-0" /> {error}
+            <div className="flex items-center gap-2 text-sm px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 font-semibold">
+              <AlertTriangle size={16} className="flex-shrink-0" /> {error}
             </div>
           )}
 
           {resultado && (
-            <div className="rounded-xl p-5" style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.2)' }}>
+            <div className="rounded-2xl p-6 bg-green-50 border-2 border-green-200">
               <div className="flex items-center gap-2 mb-3">
-                <CheckCircle2 size={18} style={{ color: '#10b981' }} />
-                <p className="font-bold" style={{ color: '#10b981' }}>Carga completada</p>
+                <CheckCircle2 size={22} className="text-green-600" />
+                <p className="text-lg font-black text-green-700">Carga completada</p>
               </div>
-              <p className="text-sm" style={{ color: '#cbd5e1' }}>{resultado.mensaje}</p>
-              <div className="flex gap-4 mt-3">
+              <p className="text-sm text-gray-700 mb-4">{resultado.mensaje}</p>
+              <div className="flex gap-6">
                 <div className="text-center">
-                  <p className="text-2xl font-black" style={{ color: '#10b981' }}>{resultado.total_items}</p>
-                  <p className="text-xs" style={{ color: '#475569' }}>productos únicos</p>
+                  <p className="text-3xl font-black text-green-600">{resultado.total_items}</p>
+                  <p className="text-sm text-gray-500 font-semibold">productos únicos</p>
                 </div>
-                <div className="w-px" style={{ background: '#1a2640' }} />
+                <div className="w-px bg-green-200" />
                 <div className="text-center">
-                  <p className="text-2xl font-black" style={{ color: '#94a3b8' }}>{resultado.total_filas}</p>
-                  <p className="text-xs" style={{ color: '#475569' }}>filas procesadas</p>
+                  <p className="text-3xl font-black text-gray-600">{resultado.total_filas}</p>
+                  <p className="text-sm text-gray-500 font-semibold">filas procesadas</p>
                 </div>
-                <div className="w-px" style={{ background: '#1a2640' }} />
+                <div className="w-px bg-green-200" />
                 <div className="text-center">
-                  <p className="text-2xl font-black" style={{ color: '#f59e0b' }}>{resultado.bodegas?.length ?? 0}</p>
-                  <p className="text-xs" style={{ color: '#475569' }}>bodegas</p>
+                  <p className="text-3xl font-black text-amber-600">{resultado.bodegas?.length ?? 0}</p>
+                  <p className="text-sm text-gray-500 font-semibold">bodegas</p>
                 </div>
               </div>
             </div>
           )}
 
           <button type="submit" disabled={!archivo || cargando}
-            className="flex items-center justify-center gap-2 font-black rounded-xl py-4 transition-all hover:brightness-110 disabled:opacity-30 uppercase tracking-wider text-sm"
-            style={{ background: 'linear-gradient(135deg,#92400e,#b45309,#d97706)', color: 'white', boxShadow: '0 4px 20px rgba(245,158,11,0.2)' }}>
-            {cargando ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
+            className="flex items-center justify-center gap-3 font-black rounded-2xl py-5 text-lg transition-all hover:brightness-110 disabled:opacity-30 uppercase tracking-wider text-white"
+            style={{ background: 'linear-gradient(135deg,#92400e,#b45309,#d97706)', boxShadow: '0 4px 20px rgba(217,119,6,0.3)' }}>
+            {cargando ? <Loader2 size={22} className="animate-spin" /> : <Upload size={22} />}
             {cargando ? 'Procesando archivo...' : 'Cargar al sistema'}
-            {!cargando && <ChevronRight size={16} className="ml-1" />}
+            {!cargando && <ChevronRight size={20} />}
           </button>
         </form>
       </div>
