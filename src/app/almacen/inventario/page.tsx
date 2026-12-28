@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft, Search, CheckCircle2, Loader2, X,
-  ScanLine, Package, ClipboardList, MapPin, Trash2
+  ScanLine, Package, ClipboardList, MapPin, Trash2, Camera, ImageOff
 } from 'lucide-react'
 
 type Usuario = { cedula: string; nombre: string; rol: string; is_privileged: boolean }
@@ -14,7 +14,7 @@ type Producto = {
 }
 type ConteoRegistrado = {
   id: string; producto_id: string; fecha: string; created_at: string | null; conteo_fisico: number
-  contado_por_nombre: string | null; observacion: string | null
+  contado_por_nombre: string | null; observacion: string | null; foto_url: string | null
   almacen_productos: { id: string; codigo: string; nombre: string; categoria: string; bodega: string; unidad_medida: string; stock_sistema: number } | null
 }
 
@@ -46,6 +46,9 @@ export default function InventarioPage() {
   const [errorBodega,     setErrorBodega]     = useState('')
   const [guardando,       setGuardando]       = useState(false)
   const [exito,           setExito]           = useState(false)
+  const [foto,            setFoto]            = useState<File | null>(null)
+  const [fotoPreview,     setFotoPreview]     = useState<string | null>(null)
+  const fotoRef = useRef<HTMLInputElement>(null)
 
   const [conteosHoy,    setConteosHoy]    = useState<ConteoRegistrado[]>([])
   const [cargandoHoy,   setCargandoHoy]   = useState(false)
@@ -104,6 +107,15 @@ export default function InventarioPage() {
   function cancelar() {
     setSeleccionado(null); setProductoEfectivo(null)
     setCantidad(''); setUbicacion(''); setBodega(''); setErrorBodega('')
+    setFoto(null); setFotoPreview(null)
+  }
+
+  function onFotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0]
+    if (!f) return
+    setFoto(f)
+    const url = URL.createObjectURL(f)
+    setFotoPreview(url)
   }
 
   async function cambiarBodega(nuevaBodega: string) {
@@ -134,13 +146,20 @@ export default function InventarioPage() {
     if (!productoEfectivo || cantidad === '' || !bodega) return
     setGuardando(true)
     try {
+      let foto_url: string | null = null
+      if (foto) {
+        const fd = new FormData()
+        fd.append('foto', foto)
+        const r = await fetch('/api/almacen/fotos', { method: 'POST', body: fd })
+        if (r.ok) { const j = await r.json(); foto_url = j.url }
+      }
       const observacion = ubicacion.trim() || null
       const res = await fetch('/api/almacen/conteos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           fecha: hoy,
-          conteos: [{ producto_id: productoEfectivo.id, conteo_fisico: Number(cantidad), observacion }],
+          conteos: [{ producto_id: productoEfectivo.id, conteo_fisico: Number(cantidad), observacion, foto_url }],
           usuario_cedula: usuario?.cedula,
           usuario_nombre: usuario?.nombre,
           tipo_conteo: 'inventario',
@@ -148,7 +167,8 @@ export default function InventarioPage() {
       })
       if (res.ok) {
         setExito(true); setSeleccionado(null); setProductoEfectivo(null)
-        setCantidad(''); setUbicacion(''); setErrorBodega('')
+        setCantidad(''); setUbicacion(''); setBodega(''); setErrorBodega('')
+        setFoto(null); setFotoPreview(null)
         cargarConteosHoy()
         setTimeout(() => setExito(false), 3000)
       }
@@ -311,6 +331,31 @@ export default function InventarioPage() {
                   ✓ Se guardará en Bodega {productoEfectivo.bodega} · {productoEfectivo.nombre}
                 </div>
               )}
+
+              {/* Evidencia fotográfica */}
+              <div className="mb-5">
+                <p className="text-xs font-black uppercase tracking-widest text-gray-500 mb-2">
+                  Evidencia fotográfica <span className="normal-case font-normal text-gray-400">(opcional)</span>
+                </p>
+                <input ref={fotoRef} type="file" accept="image/*" capture="environment"
+                  className="hidden" onChange={onFotoChange} />
+                {fotoPreview ? (
+                  <div className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={fotoPreview} alt="evidencia" className="w-full max-h-48 object-cover rounded-xl border-2 border-green-300" />
+                    <button onClick={() => { setFoto(null); setFotoPreview(null); if (fotoRef.current) fotoRef.current.value = '' }}
+                      className="absolute top-2 right-2 bg-white rounded-full p-1 shadow border border-gray-200 hover:bg-red-50">
+                      <X size={14} className="text-gray-600" />
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={() => fotoRef.current?.click()}
+                    className="w-full py-4 rounded-xl border-2 border-dashed border-gray-300 hover:border-blue-400 hover:bg-blue-50 transition-all flex items-center justify-center gap-2 text-gray-500 hover:text-blue-600 font-semibold text-sm">
+                    <Camera size={18} />
+                    Tomar foto o subir imagen
+                  </button>
+                )}
+              </div>
 
               <div className="flex gap-3">
                 <button onClick={cancelar}
@@ -490,17 +535,26 @@ export default function InventarioPage() {
                           <span className="text-4xl font-black text-green-600">{c.conteo_fisico}</span>
                           <span className="text-sm ml-1 text-gray-500">{prod?.unidad_medida ?? ''}</span>
                         </div>
-                        {usuario?.is_privileged && (
-                          <button
-                            onClick={() => eliminarConteo(c.id)}
-                            disabled={eliminando === c.id}
-                            className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-red-500 hover:bg-red-50 border border-red-200 transition-all disabled:opacity-40">
-                            {eliminando === c.id
-                              ? <Loader2 size={12} className="animate-spin" />
-                              : <Trash2 size={12} />}
-                            Eliminar
-                          </button>
-                        )}
+                        <div className="flex gap-2 items-center">
+                          {c.foto_url && (
+                            <a href={c.foto_url} target="_blank" rel="noreferrer"
+                              className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-blue-600 hover:bg-blue-50 border border-blue-200 transition-all">
+                              <Camera size={12} />
+                              Ver foto
+                            </a>
+                          )}
+                          {usuario?.is_privileged && (
+                            <button
+                              onClick={() => eliminarConteo(c.id)}
+                              disabled={eliminando === c.id}
+                              className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-bold text-red-500 hover:bg-red-50 border border-red-200 transition-all disabled:opacity-40">
+                              {eliminando === c.id
+                                ? <Loader2 size={12} className="animate-spin" />
+                                : <Trash2 size={12} />}
+                              Eliminar
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   )

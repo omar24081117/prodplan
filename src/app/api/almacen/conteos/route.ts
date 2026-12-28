@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
     if (soloConteos) {
       let q = supabase
         .from('almacen_conteos')
-        .select('id, producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, tipo, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
+        .select('id, producto_id, fecha, created_at, conteo_fisico, contado_por_nombre, contado_por_cedula, observacion, foto_url, tipo, almacen_productos(id, codigo, nombre, categoria, bodega, unidad_medida, stock_sistema)')
         .eq('fecha', fecha)
         .order('created_at', { ascending: false })
       if (tipoFiltro) q = q.eq('tipo', tipoFiltro)
@@ -113,7 +113,7 @@ export async function POST(request: NextRequest) {
   for (const p of productos ?? []) stockMap[p.id] = p.stock_sistema
 
   const tipo = tipo_conteo ?? 'inventario'
-  const rows = conteos.map((c: { producto_id: string; conteo_fisico: number; observacion?: string }) => ({
+  const rows = conteos.map((c: { producto_id: string; conteo_fisico: number; observacion?: string; foto_url?: string }) => ({
     fecha,
     producto_id: c.producto_id,
     stock_sistema: stockMap[c.producto_id] ?? 0,
@@ -121,6 +121,7 @@ export async function POST(request: NextRequest) {
     contado_por_cedula: usuario_cedula ?? null,
     contado_por_nombre: usuario_nombre ?? null,
     observacion: c.observacion ?? null,
+    foto_url: c.foto_url ?? null,
     tipo,
   }))
 
