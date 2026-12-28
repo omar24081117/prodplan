@@ -73,17 +73,27 @@ export default function InventarioPage() {
     debounceRef.current = setTimeout(async () => {
       setBuscando(true)
       try {
-        const res  = await fetch(`/api/almacen/productos?q=${encodeURIComponent(busqueda.trim())}&limit=15`)
+        const res  = await fetch(`/api/almacen/productos?q=${encodeURIComponent(busqueda.trim())}&limit=50`)
         const data = await res.json()
-        setResultados(Array.isArray(data) ? data : [])
+        if (Array.isArray(data)) {
+          // Deduplicar por código: mostrar cada producto una sola vez
+          const vistos = new Set<string>()
+          const unicos = data.filter((p: Producto) => {
+            if (vistos.has(p.codigo)) return false
+            vistos.add(p.codigo); return true
+          })
+          setResultados(unicos.slice(0, 15))
+        } else {
+          setResultados([])
+        }
       } catch { setResultados([]) }
       finally { setBuscando(false) }
     }, 300)
   }, [busqueda])
 
   function seleccionar(p: Producto) {
-    setSeleccionado(p); setProductoEfectivo(p)
-    setCantidad(''); setUbicacion(''); setBodega(p.bodega)
+    setSeleccionado(p); setProductoEfectivo(null)   // se asigna cuando elige bodega
+    setCantidad(''); setUbicacion(''); setBodega('') // bodega vacía: usuario la elige
     setErrorBodega(''); setExito(false)
     setBusqueda(''); setResultados([])
   }
@@ -96,11 +106,9 @@ export default function InventarioPage() {
   async function cambiarBodega(nuevaBodega: string) {
     setBodega(nuevaBodega)
     setErrorBodega('')
-    if (!seleccionado || nuevaBodega === seleccionado.bodega) {
-      setProductoEfectivo(seleccionado)
-      return
-    }
-    // Buscar el producto con el mismo código en la nueva bodega
+    if (!nuevaBodega) { setProductoEfectivo(null); return }
+    if (!seleccionado) return
+    // Buscar el producto con el mismo código en la bodega seleccionada
     setBuscandoBodega(true)
     try {
       const res  = await fetch(`/api/almacen/productos?codigo=${encodeURIComponent(seleccionado.codigo)}&bodega=${nuevaBodega}&activos=false`)
@@ -113,7 +121,7 @@ export default function InventarioPage() {
         setErrorBodega(`Este producto no existe en la bodega ${nuevaBodega}`)
       }
     } catch {
-      setProductoEfectivo(seleccionado)
+      setProductoEfectivo(null)
     } finally {
       setBuscandoBodega(false)
     }
@@ -204,9 +212,10 @@ export default function InventarioPage() {
                   <p className="text-gray-900 font-black text-xl leading-tight">{seleccionado.nombre}</p>
                   <div className="flex flex-wrap items-center gap-2 mt-2">
                     <span className="text-sm font-mono text-gray-500">{seleccionado.codigo}</span>
-                    <span className="text-sm font-black px-3 py-0.5 rounded-lg bg-blue-100 text-blue-800">
-                      BODEGA {seleccionado.bodega}
-                    </span>
+                    {productoEfectivo
+                      ? <span className="text-sm font-black px-3 py-0.5 rounded-lg bg-blue-100 text-blue-800">BODEGA {productoEfectivo.bodega}</span>
+                      : <span className="text-sm font-bold px-3 py-0.5 rounded-lg bg-amber-100 text-amber-700">Selecciona la bodega ↓</span>
+                    }
                   </div>
                 </div>
                 <button onClick={cancelar} className="text-gray-400 hover:text-gray-700 transition-colors">
@@ -346,7 +355,6 @@ export default function InventarioPage() {
                       </div>
                       <div className="flex items-center gap-3 mt-1">
                         <span className="text-sm font-mono text-gray-500">{p.codigo}</span>
-                        <span className="text-base font-black text-blue-700">BOD {p.bodega}</span>
                         <span className="text-sm text-gray-500">{p.unidad_medida}</span>
                       </div>
                     </div>
