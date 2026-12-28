@@ -44,7 +44,7 @@ export default function InformePage() {
   const [descargando, setDescargando] = useState(false)
   const [cargado,     setCargado]     = useState(false)
 
-  const [filtroEstado,  setFiltroEstado]  = useState<'todos' | 'con_dif' | 'no_contado' | 'ok'>('todos')
+  const [filtroEstado,  setFiltroEstado]  = useState<'todos' | 'con_dif' | 'no_contado' | 'ok' | 'contado'>('todos')
   const [filtroCat,     setFiltroCat]     = useState('todas')
   const [filtroBodega,  setFiltroBodega]  = useState('todas')
   const [busqueda,      setBusqueda]      = useState('')
@@ -109,12 +109,26 @@ export default function InformePage() {
   const filtrados = productos.filter(p => {
     const estadoOk = filtroEstado === 'todos'
       || (filtroEstado === 'no_contado' && p.conteo_fisico === null)
+      || (filtroEstado === 'contado'    && p.conteo_fisico !== null)
       || (filtroEstado === 'con_dif'    && p.diferencia !== null && p.diferencia !== 0)
       || (filtroEstado === 'ok'         && p.diferencia === 0)
     const catOk     = filtroCat    === 'todas' || p.categoria === filtroCat
     const bodegaOk  = filtroBodega === 'todas' || p.bodega    === filtroBodega
     const busOk     = !busqueda || p.nombre.toLowerCase().includes(busqueda.toLowerCase()) || p.codigo.toLowerCase().includes(busqueda.toLowerCase())
     return estadoOk && catOk && bodegaOk && busOk
+  })
+
+  // Orden: 1° faltantes (rojo, dif<0), 2° sobrantes (verde, dif>0), 3° sin diferencia, 4° no contados con stock, 5° no contados sin stock
+  const ordenados = [...filtrados].sort((a, b) => {
+    const prioridad = (p: Producto) => {
+      if (p.conteo_fisico === null) return p.stock_sistema > 0 ? 4 : 5
+      if ((p.diferencia ?? 0) < 0)  return 1
+      if ((p.diferencia ?? 0) > 0)  return 2
+      return 3
+    }
+    const pa = prioridad(a), pb = prioridad(b)
+    if (pa !== pb) return pa - pb
+    return b.stock_sistema - a.stock_sistema
   })
 
   const hayFiltro  = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || !!busqueda
@@ -224,6 +238,7 @@ export default function InformePage() {
             <div className="flex gap-2 flex-wrap">
               {([
                 ['todos',      'Todos'],
+                ['contado',    'Contados'],
                 ['no_contado', 'No contados'],
                 ['con_dif',    'Con diferencia'],
                 ['ok',         'Sin diferencia'],
@@ -291,7 +306,7 @@ export default function InformePage() {
                 </tr>
               </thead>
               <tbody>
-                {filtrados.map((p, i) => {
+                {ordenados.map((p, i) => {
                   const cat     = CAT_STYLE[p.categoria] ?? { bg: '#f3f4f6', color: '#6b7280', label: '??' }
                   const noCount = p.conteo_fisico === null
                   const positivo = !noCount && (p.diferencia ?? 0) > 0
