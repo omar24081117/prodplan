@@ -47,6 +47,7 @@ export default function InformePage() {
   const [filtroEstado,  setFiltroEstado]  = useState<'todos' | 'con_dif' | 'no_contado' | 'ok' | 'contado'>('todos')
   const [filtroCat,     setFiltroCat]     = useState('todas')
   const [filtroBodega,  setFiltroBodega]  = useState('todas')
+  const [filtroStock,   setFiltroStock]   = useState<'todos' | 'con_stock' | 'sin_stock'>('todos')
   const [busqueda,      setBusqueda]      = useState('')
 
   useEffect(() => {
@@ -114,8 +115,11 @@ export default function InformePage() {
       || (filtroEstado === 'ok'         && p.diferencia === 0)
     const catOk     = filtroCat    === 'todas' || p.categoria === filtroCat
     const bodegaOk  = filtroBodega === 'todas' || p.bodega    === filtroBodega
+    const stockOk   = filtroStock  === 'todos'
+      || (filtroStock === 'con_stock' && p.stock_sistema > 0)
+      || (filtroStock === 'sin_stock' && p.stock_sistema <= 0)
     const busOk     = !busqueda || p.nombre.toLowerCase().includes(busqueda.toLowerCase()) || p.codigo.toLowerCase().includes(busqueda.toLowerCase())
-    return estadoOk && catOk && bodegaOk && busOk
+    return estadoOk && catOk && bodegaOk && stockOk && busOk
   })
 
   // Orden: 1° faltantes (rojo, dif<0), 2° sobrantes (verde, dif>0), 3° sin diferencia, 4° no contados con stock, 5° no contados sin stock
@@ -131,7 +135,7 @@ export default function InformePage() {
     return b.stock_sistema - a.stock_sistema
   })
 
-  const hayFiltro  = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || !!busqueda
+  const hayFiltro  = filtroEstado !== 'todos' || filtroCat !== 'todas' || filtroBodega !== 'todas' || filtroStock !== 'todos' || !!busqueda
   const valorFiltrado = filtrados.reduce((s, p) => s + (p.valor_diferencia ?? 0), 0)
   const totalsFilt = {
     total:      filtrados.length,
@@ -263,6 +267,13 @@ export default function InformePage() {
               className="rounded-xl px-4 py-2.5 text-sm focus:outline-none border-2 border-gray-200 text-gray-700 bg-gray-50">
               <option value="todas">Todas las bodegas</option>
               {bodegas.map(b => <option key={b} value={b}>Bodega {b}</option>)}
+            </select>
+
+            <select value={filtroStock} onChange={e => setFiltroStock(e.target.value as 'todos' | 'con_stock' | 'sin_stock')}
+              className="rounded-xl px-4 py-2.5 text-sm focus:outline-none border-2 border-gray-200 text-gray-700 bg-gray-50">
+              <option value="todos">Todo el stock</option>
+              <option value="con_stock">Con unidades (&gt; 0)</option>
+              <option value="sin_stock">En cero (= 0)</option>
             </select>
 
             <span className="text-sm font-semibold text-gray-600">
